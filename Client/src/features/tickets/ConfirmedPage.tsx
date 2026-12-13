@@ -82,8 +82,8 @@ export function ConfirmedPage() {
   }
   if (!booking) {
     return (
-      <div className="py-16 text-center text-sm text-slate-400">
-        Booking not found. <Link className="text-teal-300 underline" to="/bookings">View my bookings</Link>
+      <div className="py-16 text-center text-sm text-ink/70">
+        Booking not found. <Link className="text-ink/80 underline" to="/bookings">View my bookings</Link>
       </div>
     );
   }
@@ -105,13 +105,13 @@ export function ConfirmedPage() {
 
       {/* Check mark */}
       <div className="flex flex-col items-center">
-        <svg ref={checkRef} width="88" height="88" viewBox="0 0 88 88" aria-hidden className="text-teal-300">
+        <svg ref={checkRef} width="88" height="88" viewBox="0 0 88 88" aria-hidden className="text-ink/80">
           <circle cx="44" cy="44" r="40" stroke="currentColor" strokeWidth="3" fill="rgba(45,212,191,0.08)" />
           <path d="M27 45 L39 57 L62 32" stroke="currentColor" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <h1 className="mt-4 text-2xl font-bold text-slate-100">You're going!</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Booking <span className="font-mono font-semibold text-teal-300">{booking.reference}</span> is confirmed.
+        <h1 className="mt-4 text-2xl font-bold text-ink">You're going!</h1>
+        <p className="mt-1 text-sm text-ink/70">
+          Booking <span className="font-mono font-semibold text-ink/80">{booking.reference}</span> is confirmed.
         </p>
       </div>
 
@@ -121,7 +121,7 @@ export function ConfirmedPage() {
       </div>
 
       {booking.seats.length > 1 && (
-        <p className="mt-3 text-center text-xs text-slate-500">
+        <p className="mt-3 text-center text-xs text-ink/60">
           {booking.seats.length} seats · showing seat {multipleSeatIndex + 1} of {booking.seats.length}
         </p>
       )}
@@ -131,28 +131,28 @@ export function ConfirmedPage() {
         <button
           type="button"
           onClick={() => downloadTicketPng(booking)}
-          className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-navy-950 transition-all hover:bg-amber-300 active:scale-[0.98]"
+          className="rounded-brutal bg-primary px-4 py-2.5 text-sm font-bold text-ink transition-all hover:bg-primary active:translate-x-1 active:translate-y-1 active:shadow-none"
         >
           Download ticket
         </button>
         <button
           type="button"
           onClick={() => downloadCalendarInvite(booking)}
-          className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-teal-300/50 hover:text-teal-300"
+          className="rounded-brutal border border-ink/25 bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:text-ink/80"
         >
           Add to calendar
         </button>
         <button
           type="button"
           onClick={() => navigate("/bookings")}
-          className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-teal-300/50 hover:text-teal-300"
+          className="rounded-brutal border border-ink/25 bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:text-ink/80"
         >
           View my bookings
         </button>
         <button
           type="button"
           onClick={() => navigate("/events")}
-          className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-teal-300/50 hover:text-teal-300"
+          className="rounded-brutal border border-ink/25 bg-surface px-4 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:text-ink/80"
         >
           Back to events
         </button>

@@ -37,13 +37,13 @@ export function MyBookingsPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8" data-testid="my-bookings">
-      <h1 className="text-xl font-bold text-slate-100">My bookings</h1>
+      <h1 className="text-xl font-bold text-ink">My bookings</h1>
       {bookings.length === 0 ? (
-        <div className="mt-8 rounded-2xl border border-white/10 bg-navy-900/60 p-10 text-center">
-          <p className="text-sm text-slate-400">No bookings yet.</p>
+        <div className="mt-8 rounded-brutal border border-ink/25 bg-surface/60 p-10 text-center">
+          <p className="text-sm text-ink/70">No bookings yet.</p>
           <Link
             to="/events"
-            className="mt-4 inline-block rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-navy-950 hover:bg-amber-300"
+            className="mt-4 inline-block rounded-brutal bg-primary px-5 py-2.5 text-sm font-bold text-ink hover:bg-primary"
           >
             Browse events
           </Link>
@@ -53,25 +53,25 @@ export function MyBookingsPage() {
           {bookings.map((booking) => (
             <li
               key={booking.id}
-              className="flex flex-wrap items-center gap-4 rounded-2xl border border-white/10 bg-navy-900/60 p-5"
+              className="flex flex-wrap items-center gap-4 rounded-brutal border border-ink/25 bg-surface/60 p-5"
             >
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h2 className="truncate text-sm font-bold text-slate-100">{booking.event.name}</h2>
+                  <h2 className="truncate text-sm font-bold text-ink">{booking.event.name}</h2>
                   <span
                     className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
                       booking.status === "CONFIRMED"
-                        ? "bg-teal-400/15 text-teal-300"
-                        : "bg-rose-400/15 text-rose-300"
+                        ? "bg-primary/15 text-ink/80"
+                        : "bg-rose-400/15 text-danger"
                     }`}
                   >
                     {booking.status}
                   </span>
                 </div>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-ink/70">
                   {booking.venue.name} · {formatDateTime(booking.event.dateTime)}
                 </p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-ink/60">
                   {booking.seats.length > 0
                     ? booking.seats.map((s) => `${s.section} ${s.rowLabel}${s.seatNumber}`).join(" · ")
                     : `General admission × ${booking.tickets}`}{" "}
@@ -81,7 +81,7 @@ export function MyBookingsPage() {
               <div className="flex items-center gap-2">
                 <Link
                   to={`/bookings/${booking.id}/confirmed`}
-                  className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-teal-300/50 hover:text-teal-300"
+                  className="rounded-brutal border border-ink/25 bg-surface px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-ink hover:text-ink/80"
                 >
                   View ticket
                 </Link>
@@ -90,7 +90,7 @@ export function MyBookingsPage() {
                     type="button"
                     disabled={cancelMutation.isPending}
                     onClick={() => cancelMutation.mutate(booking.id)}
-                    className="rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-1.5 text-xs font-semibold text-rose-300 transition-colors hover:bg-rose-400/20 disabled:opacity-50"
+                    className="rounded-brutal border border-danger/40 bg-danger/10 px-3 py-1.5 text-xs font-semibold text-danger transition-colors hover:bg-danger/15 disabled:opacity-50"
                   >
                     Cancel
                   </button>

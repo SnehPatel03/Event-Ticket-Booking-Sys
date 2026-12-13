@@ -26,7 +26,7 @@ export function HoldCountdown({ expiresAt }: HoldCountdownProps) {
 
   return (
     <div className="flex items-center gap-2" data-testid="hold-countdown">
-      <span aria-hidden className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+      <span aria-hidden className="text-[11px] font-semibold uppercase tracking-widest text-ink/70">
         Hold
       </span>
       <span
@@ -35,8 +35,8 @@ export function HoldCountdown({ expiresAt }: HoldCountdownProps) {
         className={[
           "rounded-md px-2 py-0.5 font-mono text-sm font-semibold tabular-nums",
           urgent
-            ? "animate-pulse bg-amber-400/20 text-amber-300"
-            : "bg-teal-400/10 text-teal-300",
+            ? "animate-pulse bg-primary/20 text-ink/80"
+            : "bg-primary/10 text-ink/80",
         ].join(" ")}
       >
         {formatCountdown(remainingMs)}

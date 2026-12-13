@@ -62,7 +62,7 @@ export function TheatreScene({
         <meshStandardMaterial color={GOLD} emissive={GOLD} emissiveIntensity={0.45} metalness={0.7} roughness={0.35} />
       </mesh>
 
-      {/* Curtains */}
+      {/* Curtains with shallow vertical folds */}
       <mesh position={[-3.1, 3.6, -9.2]}>
         <boxGeometry args={[4.2, 7, 0.45]} />
         <meshStandardMaterial color={CURTAIN_RED} roughness={1} />
@@ -71,6 +71,12 @@ export function TheatreScene({
         <boxGeometry args={[4.2, 7, 0.45]} />
         <meshStandardMaterial color={CURTAIN_RED} roughness={1} />
       </mesh>
+      {[-4.8, -4.1, -3.4, -2.7, -2, -1.3, 1.3, 2, 2.7, 3.4, 4.1, 4.8].map((x, index) => (
+        <mesh key={`curtain-fold-${index}`} position={[x, 3.6, -8.92]}>
+          <boxGeometry args={[0.14, 6.8, 0.28]} />
+          <meshStandardMaterial color={index % 2 ? CURTAIN_RED_DEEP : CURTAIN_RED} roughness={1} />
+        </mesh>
+      ))}
       {/* Valance */}
       <mesh position={[0, 7.3, -9.15]}>
         <boxGeometry args={[10.6, 1.5, 0.5]} />
@@ -109,6 +115,48 @@ export function TheatreScene({
           </mesh>
         </group>
       ))}
+
+      {/* Curved balcony fronts and small side boxes sit above the stalls. */}
+      {[7.1, 9].map((height, index) => (
+        <mesh key={`balcony-${index}`} position={[0, height, 1.5]} rotation-x={-Math.PI / 2}>
+          <torusGeometry args={[10.8 + index * 1.2, 0.24, 6, 48, Math.PI]} />
+          <meshStandardMaterial color={index === 0 ? "#4d2b1d" : "#352016"} roughness={0.82} />
+        </mesh>
+      ))}
+      {[-1, 1].map((side) => (
+        <group key={`side-box-${side}`} position={[side * 10.3, 6.2, 0]}>
+          <mesh>
+            <boxGeometry args={[3.4, 1.5, 3.2]} />
+            <meshStandardMaterial color="#4a2a1b" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, -0.82, 0.12]}>
+            <boxGeometry args={[3.7, 0.16, 3.4]} />
+            <meshStandardMaterial color={GOLD} metalness={0.55} roughness={0.45} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Warm central chandelier, kept lightweight with shared geometry/materials. */}
+      <group position={[0, 8.6, 2.4]}>
+        <mesh position={[0, 0.8, 0]}>
+          <cylinderGeometry args={[0.04, 0.04, 1.6, 6]} />
+          <meshStandardMaterial color={GOLD} metalness={0.65} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 0, 0]}>
+          <torusGeometry args={[1.1, 0.1, 6, 20]} />
+          <meshStandardMaterial color={GOLD} metalness={0.65} roughness={0.35} />
+        </mesh>
+        {Array.from({ length: 8 }, (_, index) => {
+          const angle = (index / 8) * Math.PI * 2;
+          return (
+            <mesh key={`chandelier-lamp-${index}`} position={[Math.cos(angle) * 1.05, -0.1, Math.sin(angle) * 1.05]}>
+              <sphereGeometry args={[0.16, 8, 6]} />
+              <meshBasicMaterial color="#ffd99a" />
+            </mesh>
+          );
+        })}
+        <pointLight intensity={22} distance={18} color="#ffd9a0" />
+      </group>
 
       <SectionStands
         sections={sections}

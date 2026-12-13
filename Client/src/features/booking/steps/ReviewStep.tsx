@@ -49,13 +49,13 @@ export function ReviewStep({ event, onBack, onContinue }: ReviewStepProps) {
   if (assigned && createHold.isError) {
     const error = createHold.error as { status?: number; code?: string; message?: string };
     return (
-      <div className="mx-auto max-w-xl rounded-2xl border border-rose-400/30 bg-rose-400/5 p-6 text-center">
-        <h2 className="text-lg font-bold text-rose-200">We could not hold your seats</h2>
-        <p className="mt-2 text-sm text-slate-300">{error.message ?? "Please try again."}</p>
+      <div className="mx-auto max-w-xl rounded-brutal border border-danger/40 bg-rose-400/5 p-6 text-center">
+        <h2 className="text-lg font-bold text-danger">We could not hold your seats</h2>
+        <p className="mt-2 text-sm text-ink/75">{error.message ?? "Please try again."}</p>
         <button
           type="button"
           onClick={onBack}
-          className="mt-5 rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-bold text-navy-950 hover:bg-amber-300"
+          className="mt-5 rounded-brutal bg-primary px-5 py-2.5 text-sm font-bold text-ink hover:bg-primary"
         >
           Back to seat selection
         </button>
@@ -65,25 +65,25 @@ export function ReviewStep({ event, onBack, onContinue }: ReviewStepProps) {
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <div className="rounded-2xl border border-white/10 bg-navy-900/60 p-6">
+      <div className="rounded-brutal border border-ink/25 bg-surface/60 p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-slate-100">{event.name}</h2>
-            <p className="mt-1 text-sm text-slate-400">
+            <h2 className="text-lg font-bold text-ink">{event.name}</h2>
+            <p className="mt-1 text-sm text-ink/70">
               {event.venueDetails.name}, {event.venueDetails.city} · {formatDateTime(event.dateTime)}
             </p>
           </div>
           {assigned && hold && <HoldCountdown expiresAt={hold.expiresAt} />}
         </div>
 
-        <div className="mt-5 space-y-1.5 border-t border-white/10 pt-4">
+        <div className="mt-5 space-y-1.5 border-t border-ink/25 pt-4">
           {lineItems.map((item, index) => (
-            <div key={index} className="flex justify-between text-sm text-slate-300">
+            <div key={index} className="flex justify-between text-sm text-ink/75">
               <span>{item.label}</span>
               <span>{formatCurrency(item.amount)}</span>
             </div>
           ))}
-          <div className="flex justify-between border-t border-white/10 pt-3 text-base font-bold text-slate-100">
+          <div className="flex justify-between border-t border-ink/25 pt-3 text-base font-bold text-ink">
             <span>Total</span>
             <span data-testid="review-total">{formatCurrency(total)}</span>
           </div>
@@ -94,7 +94,7 @@ export function ReviewStep({ event, onBack, onContinue }: ReviewStepProps) {
         <button
           type="button"
           onClick={onBack}
-          className="rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-sm font-semibold text-slate-200 transition-colors hover:border-teal-300/50 hover:text-teal-300"
+          className="rounded-brutal border border-ink/25 bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:text-ink/80"
         >
           ← Back
         </button>
@@ -102,7 +102,7 @@ export function ReviewStep({ event, onBack, onContinue }: ReviewStepProps) {
           type="button"
           onClick={onContinue}
           disabled={assigned && !hold}
-          className="rounded-xl bg-amber-400 px-6 py-2.5 text-sm font-bold text-navy-950 shadow-soft-glow transition-all hover:bg-amber-300 disabled:opacity-50"
+          className="rounded-brutal bg-primary px-6 py-2.5 text-sm font-bold text-ink shadow-brutal transition-all hover:bg-primary disabled:opacity-50"
         >
           Continue to confirmation
         </button>

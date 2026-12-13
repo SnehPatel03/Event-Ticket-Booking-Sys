@@ -61,9 +61,9 @@ export function ConfirmStep({ event, onBooked, onConflict }: ConfirmStepProps) {
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <div className="rounded-2xl border border-white/10 bg-navy-900/60 p-6">
-        <h2 className="text-lg font-bold text-slate-100">Confirm your booking</h2>
-        <p className="mt-1 text-sm text-slate-400">
+      <div className="rounded-brutal border border-ink/25 bg-surface/60 p-6">
+        <h2 className="text-lg font-bold text-ink">Confirm your booking</h2>
+        <p className="mt-1 text-sm text-ink/70">
           {event.name} · {formatDateTime(event.dateTime)}
         </p>
 
@@ -81,14 +81,14 @@ export function ConfirmStep({ event, onBooked, onConflict }: ConfirmStepProps) {
                 : String(details.quantity)
             }
           />
-          <div className="flex justify-between border-t border-white/10 pt-3 text-base font-bold text-slate-100">
+          <div className="flex justify-between border-t border-ink/25 pt-3 text-base font-bold text-ink">
             <dt>Total to pay</dt>
             <dd>{formatCurrency(total)}</dd>
           </div>
         </dl>
 
         {lastErrorMessage && (
-          <p role="alert" className="mt-4 rounded-lg border border-rose-400/30 bg-rose-400/10 px-3 py-2 text-sm text-rose-200">
+          <p role="alert" className="mt-4 rounded-brutal border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-danger">
             {lastErrorMessage}
           </p>
         )}
@@ -98,11 +98,11 @@ export function ConfirmStep({ event, onBooked, onConflict }: ConfirmStepProps) {
           onClick={confirm}
           disabled={submitting}
           data-testid="confirm-booking"
-          className="mt-6 w-full rounded-xl bg-amber-400 px-6 py-3.5 text-sm font-bold text-navy-950 shadow-soft-glow transition-all hover:bg-amber-300 active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
+          className="mt-6 w-full rounded-brutal bg-primary px-6 py-3.5 text-sm font-bold text-ink shadow-brutal transition-all hover:bg-primary active:scale-[0.99] disabled:cursor-wait disabled:opacity-60"
         >
           {submitting ? "Confirming…" : `Pay ${formatCurrency(total)} & confirm`}
         </button>
-        <p className="mt-3 text-center text-[11px] text-slate-500">
+        <p className="mt-3 text-center text-[11px] text-ink/60">
           Demo checkout — no real payment is processed.
         </p>
       </div>
@@ -113,8 +113,8 @@ export function ConfirmStep({ event, onBooked, onConflict }: ConfirmStepProps) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-4">
-      <dt className="text-slate-400">{label}</dt>
-      <dd className="text-right font-medium text-slate-200">{value}</dd>
+      <dt className="text-ink/70">{label}</dt>
+      <dd className="text-right font-medium text-ink">{value}</dd>
     </div>
   );
 }

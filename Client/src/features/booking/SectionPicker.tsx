@@ -32,11 +32,11 @@ export function SectionPicker({ event, soldOutSectionIds = new Set() }: SectionP
 
   return (
     <div
-      className="rounded-xl border border-white/10 bg-navy-950/80 p-3 backdrop-blur-md"
+      className="rounded-brutal border border-ink/25 bg-paper/80 p-3 "
       data-testid="section-picker"
       aria-label="Section minimap"
     >
-      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink/70">
         Jump to a section
       </p>
       <svg viewBox="-52 -52 104 104" className="h-32 w-32" role="group">
@@ -95,8 +95,8 @@ export function SectionPicker({ event, soldOutSectionIds = new Set() }: SectionP
             className={[
               "rounded px-1.5 py-0.5 font-medium transition-colors",
               selectedSectionId === section.id
-                ? "bg-amber-400/20 text-amber-300"
-                : "bg-white/5 text-slate-400 hover:bg-teal-400/10 hover:text-teal-300",
+                ? "bg-primary/20 text-ink/80"
+                : "bg-surface text-ink/70 hover:bg-primary/10 hover:text-ink/80",
             ].join(" ")}
           >
             {section.name.replace("Section ", "")}

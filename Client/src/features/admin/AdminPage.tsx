@@ -1,6 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -59,6 +59,7 @@ const CATEGORIES = ["concert", "sports", "conference", "theatre", "comedy"];
  */
 export function AdminPage() {
   const { showToast } = useToast();
+  const location = useLocation();
   const [createdEventId, setCreatedEventId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -180,29 +181,49 @@ export function AdminPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8" data-testid="admin-page">
+      <nav aria-label="Admin sections" className="mb-6 flex flex-wrap gap-2">
+        {[
+          ["/admin", "Overview"],
+          ["/admin/events", "Events"],
+          ["/admin/venues", "Venues"],
+          ["/admin/bookings", "Bookings"],
+        ].map(([href, label]) => {
+          const active = location.pathname === href || (href === "/admin" && location.pathname === "/admin/");
+          return (
+            <Link
+              key={href}
+              to={href}
+              aria-current={active ? "page" : undefined}
+              className={`rounded-brutal border-[3px] border-ink px-4 py-2 text-sm font-bold shadow-brutal active:translate-x-1 active:translate-y-1 active:shadow-none ${active ? "bg-primary text-ink" : "bg-surface text-ink"}`}
+            >
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
       <header className="mb-6">
-        <h1 className="text-xl font-bold text-slate-100">Create an event</h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <h1 className="text-xl font-bold text-ink">Create an event</h1>
+        <p className="mt-1 text-sm text-ink/70">
           Pick the venue type and capacity — the 3D model, sections and every
           seat label (Section · Row · Seat) are generated to match.
         </p>
       </header>
 
       {createdEventId && (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-teal-300/30 bg-teal-400/10 p-4">
-          <p className="text-sm font-medium text-teal-200">
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-brutal border border-ink/25 bg-primary/10 p-4">
+          <p className="text-sm font-medium text-ink/80">
             Event created. Customers can book it now.
           </p>
           <div className="ml-auto flex gap-2">
             <Link
               to={`/events/${createdEventId}`}
-              className="rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-navy-950 hover:bg-amber-300"
+              className="rounded-brutal bg-primary px-4 py-2 text-xs font-bold text-ink hover:bg-primary"
             >
               View event page
             </Link>
             <Link
               to="/events"
-              className="rounded-lg border border-white/15 px-4 py-2 text-xs font-semibold text-slate-200 hover:text-teal-300"
+              className="rounded-brutal border border-ink/25 px-4 py-2 text-xs font-semibold text-ink hover:text-ink/80"
             >
               Events list
             </Link>
@@ -212,7 +233,7 @@ export function AdminPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(360px,420px)_1fr]">
         {/* Form */}
-        <form onSubmit={onSubmit} className="space-y-4 rounded-2xl border border-white/10 bg-navy-900/60 p-5" noValidate>
+        <form onSubmit={onSubmit} className="space-y-4 rounded-brutal border border-ink/25 bg-surface/60 p-5" noValidate>
           <Field label="Event name" error={errors.name?.message}>
             <input {...register("name")} className="input-base" placeholder="Neon Pulse World Tour" />
           </Field>
@@ -221,7 +242,7 @@ export function AdminPage() {
             <Field label="Category" error={errors.category?.message}>
               <select {...register("category")} className="input-base">
                 {CATEGORIES.map((category) => (
-                  <option key={category} value={category} className="bg-navy-900">
+                  <option key={category} value={category} className="bg-surface">
                     {category}
                   </option>
                 ))}
@@ -238,22 +259,22 @@ export function AdminPage() {
             </Field>
             <Field label="Seating" error={errors.seatingMode?.message}>
               <select {...register("seatingMode")} className="input-base">
-                <option value="ASSIGNED" className="bg-navy-900">Assigned (pick seats)</option>
-                <option value="GENERAL_ADMISSION" className="bg-navy-900">General admission</option>
+                <option value="ASSIGNED" className="bg-surface">Assigned (pick seats)</option>
+                <option value="GENERAL_ADMISSION" className="bg-surface">General admission</option>
               </select>
             </Field>
           </div>
 
-          <div className="border-t border-white/10 pt-4">
-            <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-teal-300">
+          <div className="border-t border-ink/25 pt-4">
+            <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-ink/80">
               Venue & capacity — drives the 3D model
             </p>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Venue type" error={errors.venueType?.message}>
                 <select {...register("venueType")} className="input-base">
-                  <option value="STADIUM" className="bg-navy-900">Stadium</option>
-                  <option value="AUDITORIUM" className="bg-navy-900">Auditorium</option>
-                  <option value="THEATRE" className="bg-navy-900">Theatre</option>
+                  <option value="STADIUM" className="bg-surface">Stadium</option>
+                  <option value="AUDITORIUM" className="bg-surface">Auditorium</option>
+                  <option value="THEATRE" className="bg-surface">Theatre</option>
                 </select>
               </Field>
               <Field label="Venue name" error={errors.venueName?.message}>
@@ -292,16 +313,16 @@ export function AdminPage() {
                 />
               </Field>
             </div>
-            <p id="seating-plan-summary" className="mt-3 rounded-lg border border-teal-300/20 bg-teal-400/5 px-3 py-2 text-xs leading-relaxed text-slate-300">
-              <span className="font-bold text-teal-300">
+            <p id="seating-plan-summary" className="mt-3 rounded-brutal border border-ink/25 bg-primary/5 px-3 py-2 text-xs leading-relaxed text-ink/75">
+              <span className="font-bold text-ink/80">
                 {activeTiers.length} tier{activeTiers.length === 1 ? "" : "s"}
               </span>
               {" · "}
               {tierSummary}
               <br />
-              <span className="text-slate-400">
+              <span className="text-ink/70">
                 Closest buildable layout:{" "}
-                <span className="font-bold text-slate-200">
+                <span className="font-bold text-ink">
                   {plan.actualTotalSeats.toLocaleString("en-IN")} seats
                 </span>{" "}
                 ({matchesTarget ? "matches your target" : `nearest to ${totalSeats.toLocaleString("en-IN")}`})
@@ -310,7 +331,7 @@ export function AdminPage() {
             </p>
           </div>
 
-          <div className="border-t border-white/10 pt-4">
+          <div className="border-t border-ink/25 pt-4">
             <Field label="Address" error={errors.venueAddress?.message}>
               <input {...register("venueAddress")} className="input-base" />
             </Field>
@@ -320,12 +341,12 @@ export function AdminPage() {
             type="submit"
             disabled={submitting}
             data-testid="admin-create-event"
-            className="w-full rounded-xl bg-amber-400 px-6 py-3 text-sm font-bold text-navy-950 shadow-soft-glow transition-all hover:bg-amber-300 disabled:opacity-60"
+            className="w-full rounded-brutal bg-primary px-6 py-3 text-sm font-bold text-ink shadow-brutal transition-all hover:bg-primary disabled:opacity-60"
           >
             {submitting ? "Building venue…" : "Create event & generate 3D venue"}
           </button>
           {useMocks && (
-            <p className="text-center text-[11px] text-slate-500">
+            <p className="text-center text-[11px] text-ink/60">
               Mock mode — the event is stored in this session. Log in with an
               email starting with “admin” to reach this page.
             </p>
@@ -334,38 +355,38 @@ export function AdminPage() {
 
         {/* Live 3D preview */}
         <div className="space-y-3">
-          <div className="relative h-[420px] overflow-hidden rounded-2xl border border-white/10">
+          <div className="relative h-[420px] overflow-hidden rounded-brutal border border-ink/25">
             <Suspense
               fallback={
-                <div className="flex h-full items-center justify-center text-sm text-teal-300">
+                <div className="flex h-full items-center justify-center text-sm text-ink/80">
                   Building preview…
                 </div>
               }
             >
               <VenueCanvas event={previewEvent} mode="backdrop" />
             </Suspense>
-            <div className="pointer-events-none absolute left-3 top-3 rounded-lg border border-white/10 bg-navy-950/70 px-3 py-1.5 text-xs font-semibold text-teal-300 backdrop-blur-md">
+            <div className="pointer-events-none absolute left-3 top-3 rounded-brutal border border-ink/25 bg-paper/70 px-3 py-1.5 text-xs font-semibold text-ink/80 ">
               Live 3D preview · {venueType.toLowerCase()}
             </div>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-navy-900/60 p-4">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+          <div className="rounded-brutal border border-ink/25 bg-surface/60 p-4">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink/70">
               Generated sections
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {previewEvent.sections.map((section) => (
                 <span
                   key={section.id}
-                  className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs font-medium text-slate-300"
+                  className="rounded-brutal border border-ink/25 bg-surface px-2.5 py-1 text-xs font-medium text-ink/75"
                 >
                   {section.name}
                 </span>
               ))}
             </div>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-ink/60">
               Seats are labelled the way the physical venue labels them: rows
               A, B, C… per section, seats 1…N from the aisle. A customer who
-              picks <span className="font-semibold text-teal-300">B3</span> is
+              picks <span className="font-semibold text-ink/80">B3</span> is
               buying Row B, Seat 3 — the same seat they sit in on the night.
             </p>
           </div>
@@ -448,35 +469,35 @@ function AdminManagementPanel({ showToast }: { showToast(message: string): void 
   return (
     <section className="mt-10 space-y-5" aria-labelledby="admin-management-heading">
       <header>
-        <h2 id="admin-management-heading" className="text-xl font-bold text-slate-100">Manage events and bookings</h2>
-        <p className="mt-1 text-sm text-slate-400">Update event details, control visibility, and add general admission inventory.</p>
+        <h2 id="admin-management-heading" className="text-xl font-bold text-ink">Manage events and bookings</h2>
+        <p className="mt-1 text-sm text-ink/70">Update event details, control visibility, and add general admission inventory.</p>
       </header>
 
       <div className="space-y-3">
-        {eventsQuery.isLoading && <p className="text-sm text-slate-400">Loading events…</p>}
-        {eventsQuery.isError && <p role="alert" className="text-sm text-rose-300">{eventsQuery.error.message}</p>}
+        {eventsQuery.isLoading && <p className="text-sm text-ink/70">Loading events…</p>}
+        {eventsQuery.isError && <p role="alert" className="text-sm text-danger">{eventsQuery.error.message}</p>}
         {eventsQuery.data?.map((event) => (
-          <article key={event.id} className="rounded-2xl border border-white/10 bg-navy-900/60 p-4">
+          <article key={event.id} className="rounded-brutal border border-ink/25 bg-surface/60 p-4">
             <div className="mb-3 flex flex-wrap items-center gap-2">
-              <h3 className="font-semibold text-slate-100">{event.eventCode} · {event.name}</h3>
-              <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] uppercase text-slate-300">
+              <h3 className="font-semibold text-ink">{event.eventCode} · {event.name}</h3>
+              <span className="rounded-full border border-ink/25 px-2 py-0.5 text-[10px] uppercase text-ink/75">
                 {event.archived ? "Archived" : event.published ? "Published" : "Unpublished"}
               </span>
-              <span className="text-xs text-slate-400">{event.seatingMode === "ASSIGNED" ? "Assigned seats" : "General admission"}</span>
+              <span className="text-xs text-ink/70">{event.seatingMode === "ASSIGNED" ? "Assigned seats" : "General admission"}</span>
             </div>
             <form onSubmit={(formEvent) => saveEvent(event, formEvent)} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_auto]">
               <input name="name" aria-label={`Name for ${event.name}`} required minLength={1} defaultValue={event.name} className="input-base" />
               <input name="category" aria-label={`Category for ${event.name}`} required defaultValue={event.category} className="input-base" />
               <input name="dateTime" aria-label={`Date and time for ${event.name}`} required type="datetime-local" defaultValue={toLocalDateTime(event.dateTime)} className="input-base" />
               <input name="ticketPrice" aria-label={`Ticket price for ${event.name}`} required type="number" min={0} step="0.01" defaultValue={event.ticketPrice} className="input-base" />
-              <button type="submit" disabled={updateMutation.isPending} className="rounded-lg border border-teal-300/30 px-3 py-2 text-xs font-semibold text-teal-200 hover:bg-teal-300/10 disabled:opacity-50">Save</button>
+              <button type="submit" disabled={updateMutation.isPending} className="rounded-brutal border border-ink/25 px-3 py-2 text-xs font-semibold text-ink/80 hover:bg-teal-300/10 disabled:opacity-50">Save</button>
             </form>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 disabled={updateMutation.isPending || event.archived}
                 onClick={() => updateMutation.mutate({ id: event.id, input: { published: !event.published } })}
-                className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-slate-200 hover:border-amber-300/40 disabled:opacity-50"
+                className="rounded-brutal border border-ink/25 px-3 py-2 text-xs font-semibold text-ink hover:border-ink/25 disabled:opacity-50"
               >
                 {event.published ? "Unpublish" : "Publish"}
               </button>
@@ -484,10 +505,10 @@ function AdminManagementPanel({ showToast }: { showToast(message: string): void 
                 <form onSubmit={(formEvent) => addSeats(event, formEvent)} className="flex items-center gap-2">
                   <label className="sr-only" htmlFor={`add-seats-${event.id}`}>Number of tickets to add</label>
                   <input id={`add-seats-${event.id}`} name="seats" type="number" min={1} step={1} required placeholder="Tickets to add" className="input-base w-36" />
-                  <button type="submit" disabled={addSeatsMutation.isPending} className="rounded-lg border border-teal-300/30 px-3 py-2 text-xs font-semibold text-teal-200 hover:bg-teal-300/10 disabled:opacity-50">Add tickets</button>
+                  <button type="submit" disabled={addSeatsMutation.isPending} className="rounded-brutal border border-ink/25 px-3 py-2 text-xs font-semibold text-ink/80 hover:bg-teal-300/10 disabled:opacity-50">Add tickets</button>
                 </form>
               )}
-              <span className="text-xs text-slate-400">{event.seatsAvailable.toLocaleString("en-IN")} available</span>
+              <span className="text-xs text-ink/70">{event.seatsAvailable.toLocaleString("en-IN")} available</span>
               {!event.archived && (
                 <button
                   type="button"
@@ -495,7 +516,7 @@ function AdminManagementPanel({ showToast }: { showToast(message: string): void 
                   onClick={() => {
                     if (window.confirm(`Delete “${event.name}”? Events with bookings will be archived.`)) deleteMutation.mutate(event.id);
                   }}
-                  className="ml-auto rounded-lg border border-rose-300/20 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-300/10 disabled:opacity-50"
+                  className="ml-auto rounded-brutal border border-rose-300/20 px-3 py-2 text-xs font-semibold text-danger hover:bg-danger/10 disabled:opacity-50"
                 >
                   Delete / archive
                 </button>
@@ -503,23 +524,23 @@ function AdminManagementPanel({ showToast }: { showToast(message: string): void 
             </div>
           </article>
         ))}
-        {eventsQuery.data?.length === 0 && <p className="rounded-xl border border-white/10 p-5 text-sm text-slate-400">No events are available to manage.</p>}
+        {eventsQuery.data?.length === 0 && <p className="rounded-brutal border border-ink/25 p-5 text-sm text-ink/70">No events are available to manage.</p>}
       </div>
 
-      <div className="rounded-2xl border border-white/10 bg-navy-900/60 p-4">
-        <h3 className="font-semibold text-slate-100">Recent bookings</h3>
-        {bookingsQuery.isLoading && <p className="mt-2 text-sm text-slate-400">Loading bookings…</p>}
-        {bookingsQuery.isError && <p role="alert" className="mt-2 text-sm text-rose-300">{bookingsQuery.error.message}</p>}
+      <div className="rounded-brutal border border-ink/25 bg-surface/60 p-4">
+        <h3 className="font-semibold text-ink">Recent bookings</h3>
+        {bookingsQuery.isLoading && <p className="mt-2 text-sm text-ink/70">Loading bookings…</p>}
+        {bookingsQuery.isError && <p role="alert" className="mt-2 text-sm text-danger">{bookingsQuery.error.message}</p>}
         <div className="mt-3 divide-y divide-white/5">
           {bookingsQuery.data?.slice(0, 10).map((booking) => (
             <div key={booking.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-sm">
-              <span className="font-mono text-teal-200">{booking.reference}</span>
-              <span className="text-slate-200">{booking.event.name}</span>
-              <span className="text-slate-400">{booking.status}</span>
-              <span className="ml-auto text-slate-300">{formatCurrency(booking.totalPrice)}</span>
+              <span className="font-mono text-ink/80">{booking.reference}</span>
+              <span className="text-ink">{booking.event.name}</span>
+              <span className="text-ink/70">{booking.status}</span>
+              <span className="ml-auto text-ink/75">{formatCurrency(booking.totalPrice)}</span>
             </div>
           ))}
-          {bookingsQuery.data?.length === 0 && <p className="py-2 text-sm text-slate-400">No bookings yet.</p>}
+          {bookingsQuery.data?.length === 0 && <p className="py-2 text-sm text-ink/70">No bookings yet.</p>}
         </div>
       </div>
     </section>
@@ -542,12 +563,12 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink/70">
         {label}
       </span>
       {children}
       {error && (
-        <span role="alert" className="mt-1 block text-xs text-rose-300">
+        <span role="alert" className="mt-1 block text-xs text-danger">
           {error}
         </span>
       )}

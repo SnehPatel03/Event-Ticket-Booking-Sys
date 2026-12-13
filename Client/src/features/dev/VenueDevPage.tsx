@@ -27,9 +27,9 @@ export function VenueDevPage() {
   const event = events.find((e) => e.id === selectedEventId) ?? events[0] ?? null;
 
   return (
-    <div className="flex h-screen flex-col bg-navy-950">
-      <header className="flex flex-wrap items-center gap-3 border-b border-white/10 px-4 py-3">
-        <h1 className="text-sm font-bold text-teal-300">VenuX scene lab</h1>
+    <div className="flex h-screen flex-col bg-paper">
+      <header className="flex flex-wrap items-center gap-3 border-b border-ink/25 px-4 py-3">
+        <h1 className="text-sm font-bold text-ink/80">VenuX scene lab</h1>
         <div className="flex flex-wrap gap-1.5">
           {events.map((item) => (
             <button
@@ -37,10 +37,10 @@ export function VenueDevPage() {
               type="button"
               onClick={() => setSelectedEventId(item.id)}
               className={[
-                "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
+                "rounded-brutal px-2.5 py-1 text-xs font-semibold transition-colors",
                 event?.id === item.id
-                  ? "bg-teal-400/15 text-teal-300"
-                  : "bg-white/5 text-slate-400 hover:text-teal-300",
+                  ? "bg-primary/15 text-ink/80"
+                  : "bg-surface text-ink/70 hover:text-ink/80",
               ].join(" ")}
             >
               {item.venueDetails.venueType} · {item.category}
@@ -52,18 +52,18 @@ export function VenueDevPage() {
           <button
             type="button"
             onClick={() => setMode(mode === "picker" ? "backdrop" : "picker")}
-            className="rounded-lg border border-white/15 px-3 py-1 text-xs font-semibold text-slate-300 hover:text-teal-300"
+            className="rounded-brutal border border-ink/25 px-3 py-1 text-xs font-semibold text-ink/75 hover:text-ink/80"
           >
             Mode: {mode}
           </button>
-          <span className="text-xs text-slate-500">Level: {level}</span>
+          <span className="text-xs text-ink/60">Level: {level}</span>
         </div>
       </header>
       <div className="relative flex-1">
         {event ? (
           <Suspense
             fallback={
-              <div className="flex h-full items-center justify-center text-sm text-teal-300">
+              <div className="flex h-full items-center justify-center text-sm text-ink/80">
                 Loading scene…
               </div>
             }
@@ -75,13 +75,13 @@ export function VenueDevPage() {
             />
           </Suspense>
         ) : (
-          <div className="flex h-full items-center justify-center text-sm text-slate-400">
+          <div className="flex h-full items-center justify-center text-sm text-ink/70">
             {eventsQuery.isLoading ? "Loading events…" : "No events found."}
           </div>
         )}
         {event && (
-          <div className="absolute bottom-3 left-3 rounded-lg border border-white/10 bg-navy-950/80 px-3 py-2 text-xs text-slate-300 backdrop-blur-md">
-            <p className="font-bold text-slate-100">{event.name}</p>
+          <div className="absolute bottom-3 left-3 rounded-brutal border border-ink/25 bg-paper/80 px-3 py-2 text-xs text-ink/75 ">
+            <p className="font-bold text-ink">{event.name}</p>
             <p>
               {event.venueDetails.venueType} · {event.sections.length} sections
               {selectedSectionId ? ` · selected ${selectedSectionId}` : ""}

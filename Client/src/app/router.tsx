@@ -54,7 +54,7 @@ const routes: RouteObject[] = [
     element: protectedPage(<ConfirmedPage />),
   },
   {
-    path: "/admin",
+    path: "/admin/*",
     element: (
       <AdminRoute>
         <AppLayout>

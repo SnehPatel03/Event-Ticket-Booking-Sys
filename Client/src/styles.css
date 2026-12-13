@@ -10,11 +10,11 @@
   --color-paper: #f4efe6;
   --color-surface: #ffffff;
   --color-primary: #ffd23f;
-  --color-available: #3ddc97;
-  --color-highlight: #ff6b9d;
-  --color-info: #5b8def;
+  --color-available: var(--color-primary);
+  --color-highlight: var(--color-primary);
+  --color-info: var(--color-primary);
   --color-danger: #ff4d4d;
-  --color-disabled: #d9d4ca;
+  --color-disabled: var(--color-paper);
   --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Space Mono", ui-monospace, monospace;
   --radius-brutal: 4px;
@@ -22,13 +22,13 @@
   --shadow-brutal-card: 6px 6px 0 var(--color-ink);
   --shadow-brutal-hover: 6px 6px 0 var(--color-ink);
 
-  /* Preserve legibility on pages scheduled for later phase conversion. */
-  --color-navy-950: #07111f;
-  --color-navy-900: #0b1b2d;
-  --color-teal-300: #5eead4;
-  --color-teal-400: #2dd4bf;
-  --color-amber-300: #fcd34d;
-  --color-amber-400: #fbbf24;
+  /* Compatibility names share the same semantic palette during migration. */
+  --color-navy-950: var(--color-paper);
+  --color-navy-900: var(--color-surface);
+  --color-teal-300: var(--color-primary);
+  --color-teal-400: var(--color-primary);
+  --color-amber-300: var(--color-primary);
+  --color-amber-400: var(--color-primary);
   --shadow-soft-glow: var(--shadow-brutal);
 }
 
@@ -130,22 +130,24 @@ select {
 
 .input-base {
   width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(7, 17, 31, 0.6);
+  border-radius: var(--radius-brutal);
+  border: 2px solid var(--color-ink);
+  background: var(--color-surface);
   padding: 0.65rem 0.9rem;
   font-size: 0.9rem;
-  color: #f8fafc;
+  color: var(--color-ink);
   outline: none;
-  transition: border-color 150ms ease;
+  box-shadow: 3px 3px 0 var(--color-ink);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .input-base:focus {
-  border-color: rgba(45, 212, 191, 0.6);
+  border-color: var(--color-primary);
+  box-shadow: 4px 4px 0 var(--color-ink);
 }
 
 .input-base::placeholder {
-  color: rgba(148, 163, 184, 0.6);
+  color: rgb(17 17 17 / 55%);
 }
 
 @theme inline {

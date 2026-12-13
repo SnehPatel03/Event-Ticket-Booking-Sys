@@ -11,12 +11,12 @@ const ITEMS: Array<{ label: string; color: string }> = [
 export function Legend() {
   return (
     <div
-      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-white/10 bg-navy-950/70 px-3 py-2 backdrop-blur-md"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-brutal border border-ink/25 bg-paper/70 px-3 py-2 "
       aria-label="Seat colour legend"
       data-testid="legend"
     >
       {ITEMS.map((item) => (
-        <span key={item.label} className="flex items-center gap-1.5 text-[11px] text-slate-300">
+        <span key={item.label} className="flex items-center gap-1.5 text-[11px] text-ink/75">
           <span
             aria-hidden
             className="inline-block h-2.5 w-2.5 rounded-[3px]"

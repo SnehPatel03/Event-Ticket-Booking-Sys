@@ -175,7 +175,7 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
         tabIndex={0}
         role="application"
         aria-label="3D seat picker. Use arrow keys to move between seats, Enter to select, Escape to go back."
-        className="relative h-[68vh] min-h-[460px] overflow-hidden rounded-2xl border border-white/10 outline-none focus-visible:ring-2 focus-visible:ring-teal-300/60"
+        className="relative h-[68vh] min-h-[460px] overflow-hidden rounded-brutal border border-ink/25 outline-none focus-visible:ring-2 focus-visible:ring-teal-300/60"
       >
         {use2D ? (
           section && seats.length > 0 ? (
@@ -186,7 +186,7 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
               onToggleSeat={(seat) => handleSeatSelect(seat)}
             />
           ) : (
-            <div className="flex h-full items-center justify-center text-sm text-slate-400">
+            <div className="flex h-full items-center justify-center text-sm text-ink/70">
               {level === "OVERVIEW"
                 ? "Pick a section to see its 2D seat map."
                 : "Loading seats…"}
@@ -222,12 +222,12 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
         )}
 
         {/* Top-left: breadcrumb + back */}
-        <div className="pointer-events-auto absolute left-3 top-3 flex items-center gap-3 rounded-lg border border-white/10 bg-navy-950/70 px-3 py-1.5 backdrop-blur-md">
+        <div className="pointer-events-auto absolute left-3 top-3 flex items-center gap-3 rounded-brutal border border-ink/25 bg-paper/70 px-3 py-1.5 ">
           <button
             type="button"
             onClick={goBack}
             disabled={level === "OVERVIEW"}
-            className="text-xs font-semibold text-slate-300 transition-colors hover:text-teal-300 disabled:opacity-40"
+            className="text-xs font-semibold text-ink/75 transition-colors hover:text-ink/80 disabled:opacity-40"
           >
             ← Back
           </button>
@@ -237,10 +237,10 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
         {/* Top-right: legend, live badge, 2D toggle */}
         <div className="absolute right-3 top-3 flex items-center gap-2">
           <span
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold backdrop-blur-md ${
+            className={`flex items-center gap-1.5 rounded-brutal border px-2.5 py-1.5 text-[11px] font-semibold  ${
               connected
-                ? "border-teal-300/30 bg-teal-400/10 text-teal-300"
-                : "border-white/10 bg-navy-950/70 text-slate-400"
+                ? "border-ink/25 bg-primary/10 text-ink/80"
+                : "border-ink/25 bg-paper/70 text-ink/70"
             }`}
             title={connected ? "Realtime updates active" : "Connecting…"}
           >
@@ -250,7 +250,7 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
           <button
             type="button"
             onClick={() => setUse2D((v) => !v)}
-            className="rounded-lg border border-white/10 bg-navy-950/70 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 backdrop-blur-md transition-colors hover:text-teal-300"
+            className="rounded-brutal border border-ink/25 bg-paper/70 px-2.5 py-1.5 text-[11px] font-semibold text-ink/75  transition-colors hover:text-ink/80"
           >
             {use2D ? "3D view" : "2D map"}
           </button>
@@ -266,64 +266,64 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
 
         {/* Hint line */}
         {level === "OVERVIEW" && (
-          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-white/10 bg-navy-950/70 px-4 py-1.5 text-xs text-slate-300 backdrop-blur-md">
+          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-ink/25 bg-paper/70 px-4 py-1.5 text-xs text-ink/75 ">
             Click a glowing section to zoom in · double-click empty space to reset
           </div>
         )}
         {level === "SECTION" && (
-          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-white/10 bg-navy-950/70 px-4 py-1.5 text-xs text-slate-300 backdrop-blur-md">
+          <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-ink/25 bg-paper/70 px-4 py-1.5 text-xs text-ink/75 ">
             Click to select · double-click a seat to preview its view · arrows + Enter work too
           </div>
         )}
 
         {/* Seats loading */}
         {level === "SECTION" && seatsQuery.isLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center bg-navy-950/60 backdrop-blur-sm">
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-paper/60 ">
             <div className="flex flex-col items-center gap-3">
               <div className="h-8 w-8 animate-spin rounded-full border-2 border-teal-400/30 border-t-teal-300" />
-              <p className="text-xs text-teal-300">Loading seats…</p>
+              <p className="text-xs text-ink/80">Loading seats…</p>
             </div>
           </div>
         )}
 
         {/* First-person seat view controls */}
         {level === "SEAT" && focusedSeat && (
-          <div className="pointer-events-auto absolute bottom-6 left-1/2 w-[min(92%,540px)] -translate-x-1/2 rounded-2xl border border-white/10 bg-navy-950/85 p-4 shadow-soft-glow backdrop-blur-xl">
+          <div className="pointer-events-auto absolute bottom-6 left-1/2 w-[min(92%,540px)] -translate-x-1/2 rounded-brutal border border-ink/25 bg-paper/85 p-4 shadow-brutal ">
             <div className="flex flex-wrap items-center gap-4">
               <div>
-                <p className="text-xs uppercase tracking-widest text-slate-400">
+                <p className="text-xs uppercase tracking-widest text-ink/70">
                   View from {section?.name}
                 </p>
-                <p className="text-lg font-bold text-slate-100">
+                <p className="text-lg font-bold text-ink">
                   Row {focusedSeat.rowLabel} · Seat {focusedSeat.seatNumber}
                 </p>
-                <p className="text-sm text-teal-300">{formatCurrency(focusedSeat.price)}</p>
+                <p className="text-sm text-ink/80">{formatCurrency(focusedSeat.price)}</p>
               </div>
               <div className="ml-auto flex items-center gap-2">
                 {focusedSeat.status === "AVAILABLE" && !selection.isSelected(focusedSeat.eventSeatId) && (
                   <button
                     type="button"
                     onClick={() => handleSeatSelect(focusedSeat)}
-                    className="rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-navy-950 transition-all hover:bg-amber-300 active:scale-[0.98]"
+                    className="rounded-brutal bg-primary px-4 py-2 text-sm font-bold text-ink transition-all hover:bg-primary active:translate-x-1 active:translate-y-1 active:shadow-none"
                   >
                     Select this seat
                   </button>
                 )}
                 {selection.isSelected(focusedSeat.eventSeatId) && (
-                  <span className="rounded-xl border border-amber-300/40 bg-amber-400/10 px-4 py-2 text-sm font-bold text-amber-300">
+                  <span className="rounded-brutal border border-ink/25 bg-primary/10 px-4 py-2 text-sm font-bold text-ink/80">
                     In your selection
                   </span>
                 )}
                 <button
                   type="button"
                   onClick={goBack}
-                  className="rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-slate-200 transition-colors hover:border-teal-300/50 hover:text-teal-300"
+                  className="rounded-brutal border border-ink/25 bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-ink hover:text-ink/80"
                 >
                   Exit view
                 </button>
               </div>
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">Drag to look around · Escape to exit</p>
+            <p className="mt-2 text-[11px] text-ink/60">Drag to look around · Escape to exit</p>
           </div>
         )}
 
@@ -336,7 +336,7 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
               const seat = seats.find((s) => s.eventSeatId === seatId);
               if (seat && seat.status !== "SOLD") focusSeat(seat.eventSeatId);
             }}
-            className="absolute bottom-28 left-3 rounded-xl border border-teal-300/30 bg-navy-950/80 px-3 py-2 text-xs font-semibold text-teal-300 backdrop-blur-md transition-colors hover:bg-teal-400/10"
+            className="absolute bottom-28 left-3 rounded-brutal border border-ink/25 bg-paper/80 px-3 py-2 text-xs font-semibold text-ink/80  transition-colors hover:bg-primary/10"
           >
             View from seat
           </button>
@@ -354,7 +354,7 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
           onContinue={onContinue}
         />
       ) : (
-        <div className="rounded-2xl border border-white/10 bg-navy-900/60 p-4 text-sm text-slate-400">
+        <div className="rounded-brutal border border-ink/25 bg-surface/60 p-4 text-sm text-ink/70">
           Pick a section on the map, then choose your seats. The bar at the bottom
           appears once you start selecting.
         </div>
@@ -371,19 +371,19 @@ export function GAOverviewStep({ event, onContinue }: SeatStepProps) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-      <div className="relative h-[52vh] min-h-[380px] overflow-hidden rounded-2xl border border-white/10">
+      <div className="relative h-[52vh] min-h-[380px] overflow-hidden rounded-brutal border border-ink/25">
         <VenueCanvas
           event={event}
           mode="picker"
           onSelectSection={setHighlightedSectionId}
         />
-        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-white/10 bg-navy-950/70 px-4 py-1.5 text-xs text-slate-300 backdrop-blur-md">
+        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-ink/25 bg-paper/70 px-4 py-1.5 text-xs text-ink/75 ">
           General admission — first come, first served. Explore the venue while you decide.
         </div>
       </div>
       <div className="space-y-3">
-        <div className="rounded-2xl border border-white/10 bg-navy-900/60 p-4">
-          <h3 className="text-sm font-bold text-slate-100">Section prices</h3>
+        <div className="rounded-brutal border border-ink/25 bg-surface/60 p-4">
+          <h3 className="text-sm font-bold text-ink">Section prices</h3>
           <ul className="mt-2 space-y-1.5">
             {[...event.sections]
               .sort((a, b) => a.priceFrom - b.priceFrom)
@@ -393,10 +393,10 @@ export function GAOverviewStep({ event, onContinue }: SeatStepProps) {
                     type="button"
                     onClick={() => setHighlightedSectionId(section.id)}
                     className={[
-                      "flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm transition-colors",
+                      "flex w-full items-center justify-between rounded-brutal px-3 py-2 text-sm transition-colors",
                       highlightedSectionId === section.id
-                        ? "bg-amber-400/10 text-amber-200"
-                        : "bg-white/5 text-slate-300 hover:bg-teal-400/10 hover:text-teal-200",
+                        ? "bg-primary/10 text-ink"
+                        : "bg-surface text-ink/75 hover:bg-primary/10 hover:text-ink/80",
                     ].join(" ")}
                   >
                     <span>{section.name}</span>
@@ -406,16 +406,16 @@ export function GAOverviewStep({ event, onContinue }: SeatStepProps) {
               ))}
           </ul>
         </div>
-        <div className="rounded-2xl border border-teal-300/20 bg-teal-400/5 p-4">
-          <p className="text-xs uppercase tracking-widest text-teal-300">Summary</p>
-          <p className="mt-1 text-sm text-slate-300">
+        <div className="rounded-brutal border border-ink/25 bg-primary/5 p-4">
+          <p className="text-xs uppercase tracking-widest text-ink/80">Summary</p>
+          <p className="mt-1 text-sm text-ink/75">
             {quantity} × {formatCurrency(event.ticketPrice)} general admission
             {highlighted ? ` · ${highlighted.name} area` : ""}
           </p>
           <button
             type="button"
             onClick={onContinue}
-            className="mt-4 w-full rounded-xl bg-amber-400 px-4 py-3 text-sm font-bold text-navy-950 shadow-soft-glow transition-all hover:bg-amber-300 active:scale-[0.98]"
+            className="mt-4 w-full rounded-brutal bg-primary px-4 py-3 text-sm font-bold text-ink shadow-brutal transition-all hover:bg-primary active:translate-x-1 active:translate-y-1 active:shadow-none"
           >
             Continue to review
           </button>

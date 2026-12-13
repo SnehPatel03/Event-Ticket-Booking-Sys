@@ -73,11 +73,27 @@ export function AuditoriumScene({
         <planeGeometry args={[26, 10]} />
         <meshStandardMaterial color="#0e1830" roughness={1} />
       </mesh>
-      {/* Back wall */}
+      {/* Back wall and simple timber paneling */}
       <mesh position={[0, 5, 15.5]}>
         <planeGeometry args={[33, 10]} />
-        <meshStandardMaterial color="#0c1425" roughness={1} />
+        <meshStandardMaterial color="#32261d" roughness={1} />
       </mesh>
+      {Array.from({ length: 18 }, (_, index) => (
+        <mesh key={`wall-panel-${index}`} position={[-15.3 + index * 1.8, 5, 15.25]}>
+          <boxGeometry args={[1.25, 9, 0.14]} />
+          <meshStandardMaterial color={index % 2 === 0 ? "#60452f" : "#493523"} roughness={0.86} />
+        </mesh>
+      ))}
+
+      {/* Low aisle step lights mark circulation without touching seat geometry. */}
+      {[-10, 10].flatMap((x) =>
+        Array.from({ length: 8 }, (_, index) => (
+          <mesh key={`aisle-light-${x}-${index}`} position={[x, 0.08, -9 + index * 3]}>
+            <boxGeometry args={[0.32, 0.08, 0.2]} />
+            <meshStandardMaterial color="#ffd36b" emissive="#ffc857" emissiveIntensity={0.55} />
+          </mesh>
+        )),
+      )}
 
       {/* Ceiling + dim light strips */}
       <mesh position={[0, 10, -3]} rotation-x={Math.PI / 2}>

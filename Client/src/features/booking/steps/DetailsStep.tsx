@@ -66,9 +66,9 @@ export function DetailsStep({ event, onCompleted }: DetailsStepProps) {
 
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-xl space-y-6" noValidate>
-      <div className="rounded-2xl border border-white/10 bg-navy-900/60 p-6">
-        <h2 className="text-lg font-bold text-slate-100">Your details</h2>
-        <p className="mt-1 text-sm text-slate-400">
+      <div className="rounded-brutal border border-ink/25 bg-surface/60 p-6">
+        <h2 className="text-lg font-bold text-ink">Your details</h2>
+        <p className="mt-1 text-sm text-ink/70">
           {event.name} · {event.venueDetails.name}, {event.venueDetails.city}
         </p>
 
@@ -109,27 +109,27 @@ export function DetailsStep({ event, onCompleted }: DetailsStepProps) {
                 type="button"
                 onClick={() => setQuantity(quantity - 1)}
                 disabled={quantity <= 1}
-                className="h-10 w-10 rounded-lg border border-white/15 bg-white/5 text-lg font-bold text-slate-200 transition-colors hover:border-teal-300/50 hover:text-teal-300 disabled:opacity-40"
+                className="h-10 w-10 rounded-brutal border border-ink/25 bg-surface text-lg font-bold text-ink transition-colors hover:border-ink hover:text-ink/80 disabled:opacity-40"
                 aria-label="Decrease quantity"
               >
                 −
               </button>
-              <span className="w-10 text-center text-lg font-bold text-slate-100" data-testid="quantity-value">
+              <span className="w-10 text-center text-lg font-bold text-ink" data-testid="quantity-value">
                 {quantity}
               </span>
               <button
                 type="button"
                 onClick={() => setQuantity(quantity + 1)}
                 disabled={quantity >= maxQuantity}
-                className="h-10 w-10 rounded-lg border border-white/15 bg-white/5 text-lg font-bold text-slate-200 transition-colors hover:border-teal-300/50 hover:text-teal-300 disabled:opacity-40"
+                className="h-10 w-10 rounded-brutal border border-ink/25 bg-surface text-lg font-bold text-ink transition-colors hover:border-ink hover:text-ink/80 disabled:opacity-40"
                 aria-label="Increase quantity"
               >
                 +
               </button>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-ink/70">
                 Maximum {MAX_TICKETS_PER_BOOKING} tickets per booking.
                 {wantsMore && (
-                  <span className="mt-1 block text-teal-300">
+                  <span className="mt-1 block text-ink/80">
                     Need more? You can make another booking right after this one.
                   </span>
                 )}
@@ -139,17 +139,17 @@ export function DetailsStep({ event, onCompleted }: DetailsStepProps) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-2xl border border-teal-300/20 bg-teal-400/5 p-4">
+      <div className="flex items-center justify-between rounded-brutal border border-ink/25 bg-primary/5 p-4">
         <div>
-          <p className="text-xs uppercase tracking-widest text-teal-300">Starting from</p>
-          <p className="text-xl font-bold text-slate-100">
+          <p className="text-xs uppercase tracking-widest text-ink/80">Starting from</p>
+          <p className="text-xl font-bold text-ink">
             {formatCurrency(Math.min(...event.sections.map((s) => s.priceFrom), event.ticketPrice))}
-            <span className="ml-1 text-sm font-medium text-slate-400">/ ticket</span>
+            <span className="ml-1 text-sm font-medium text-ink/70">/ ticket</span>
           </p>
         </div>
         <button
           type="submit"
-          className="rounded-xl bg-amber-400 px-6 py-3 text-sm font-bold text-navy-950 shadow-soft-glow transition-all hover:bg-amber-300 active:scale-[0.98]"
+          className="rounded-brutal bg-primary px-6 py-3 text-sm font-bold text-ink shadow-brutal transition-all hover:bg-primary active:translate-x-1 active:translate-y-1 active:shadow-none"
         >
           {assigned ? "Choose seats in 3D" : "Continue"}
         </button>
@@ -169,12 +169,12 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+      <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink/70">
         {label}
       </span>
       {children}
       {error && (
-        <span role="alert" className="mt-1 block text-xs text-rose-300">
+        <span role="alert" className="mt-1 block text-xs text-danger">
           {error}
         </span>
       )}

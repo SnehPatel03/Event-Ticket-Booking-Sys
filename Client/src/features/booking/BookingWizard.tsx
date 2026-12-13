@@ -115,8 +115,8 @@ export function BookingWizard() {
   }
   if (!event) {
     return (
-      <div className="py-16 text-center text-sm text-slate-400">
-        Event not found. <button type="button" className="text-teal-300 underline" onClick={() => navigate("/events")}>Back to events</button>
+      <div className="py-16 text-center text-sm text-ink/70">
+        Event not found. <button type="button" className="text-ink/80 underline" onClick={() => navigate("/events")}>Back to events</button>
       </div>
     );
   }
@@ -126,8 +126,8 @@ export function BookingWizard() {
       {/* Header: steps + hold countdown + live badge */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-100">{event.name}</h1>
-          <p className="text-xs text-slate-400">
+          <h1 className="text-xl font-bold text-ink">{event.name}</h1>
+          <p className="text-xs text-ink/70">
             {event.venueDetails.name} · {assigned ? "Assigned seating" : "General admission"}
           </p>
         </div>
@@ -136,10 +136,10 @@ export function BookingWizard() {
             hold ? <HoldCountdown expiresAt={hold.expiresAt} /> : null
           ) : null}
           <span
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+            className={`flex items-center gap-1.5 rounded-brutal border px-2.5 py-1 text-[11px] font-semibold ${
               connected
-                ? "border-teal-300/30 bg-teal-400/10 text-teal-300"
-                : "border-white/10 bg-white/5 text-slate-400"
+                ? "border-ink/25 bg-primary/10 text-ink/80"
+                : "border-ink/25 bg-surface text-ink/70"
             }`}
             title={connected ? "Realtime seat updates active" : "Connecting…"}
           >
@@ -151,15 +151,15 @@ export function BookingWizard() {
 
       {/* Progress */}
       <div className="mb-6">
-        <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-ink/60">
           {visibleSteps.map((s) => (
-            <span key={s} className={s === step ? "text-teal-300" : undefined}>
+            <span key={s} className={s === step ? "text-ink/80" : undefined}>
               {STEP_LABELS[s]}
             </span>
           ))}
         </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <div ref={barRef} className="h-full rounded-full bg-gradient-to-r from-teal-400 to-amber-300" style={{ width: "25%" }} />
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface">
+          <div ref={barRef} className="h-full rounded-full bg-primary" style={{ width: "25%" }} />
         </div>
       </div>
 
@@ -197,11 +197,11 @@ export function BookingWizard() {
 
       {/* Hold expired modal */}
       {holdExpiredOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/80 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Hold expired">
-          <div className="w-full max-w-sm rounded-2xl border border-amber-300/30 bg-navy-900 p-6 text-center shadow-soft-glow">
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-amber-400/15 text-2xl">⏳</div>
-            <h2 className="text-lg font-bold text-slate-100">Your hold expired</h2>
-            <p className="mt-2 text-sm text-slate-400">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-paper/80 p-4 " role="dialog" aria-modal="true" aria-label="Hold expired">
+          <div className="w-full max-w-sm rounded-brutal border border-ink/25 bg-surface p-6 text-center shadow-brutal">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-primary/15 text-2xl">⏳</div>
+            <h2 className="text-lg font-bold text-ink">Your hold expired</h2>
+            <p className="mt-2 text-sm text-ink/70">
               The seats were released back to the venue. Your selection was cleared — please pick your seats again.
             </p>
             <button
@@ -210,7 +210,7 @@ export function BookingWizard() {
                 setHoldExpiredOpen(false);
                 setStep("SEATS");
               }}
-              className="mt-5 w-full rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-bold text-navy-950 hover:bg-amber-300"
+              className="mt-5 w-full rounded-brutal bg-primary px-4 py-2.5 text-sm font-bold text-ink hover:bg-primary"
             >
               Choose seats again
             </button>

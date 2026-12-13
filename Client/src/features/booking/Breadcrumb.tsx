@@ -26,7 +26,7 @@ export function Breadcrumb({ event, focusedSeat }: BreadcrumbProps) {
         }}
         className={[
           "rounded px-1.5 py-0.5 font-medium transition-colors",
-          level === "OVERVIEW" ? "text-teal-300" : "text-slate-400 hover:text-teal-300",
+          level === "OVERVIEW" ? "text-ink/80" : "text-ink/70 hover:text-ink/80",
         ].join(" ")}
       >
         {event.venueDetails.name}
@@ -41,7 +41,7 @@ export function Breadcrumb({ event, focusedSeat }: BreadcrumbProps) {
             }}
             className={[
               "rounded px-1.5 py-0.5 font-medium transition-colors",
-              level === "SECTION" ? "text-teal-300" : level === "SEAT" ? "text-slate-400 hover:text-teal-300" : "text-slate-500",
+              level === "SECTION" ? "text-ink/80" : level === "SEAT" ? "text-ink/70 hover:text-ink/80" : "text-ink/60",
             ].join(" ")}
           >
             {section.name}
@@ -51,7 +51,7 @@ export function Breadcrumb({ event, focusedSeat }: BreadcrumbProps) {
       {level === "SEAT" && focusedSeat && (
         <>
           <Chevron />
-          <span className="px-1.5 py-0.5 font-medium text-amber-300">
+          <span className="px-1.5 py-0.5 font-medium text-ink/80">
             Row {focusedSeat.rowLabel} · Seat {focusedSeat.seatNumber}
           </span>
         </>
@@ -62,7 +62,7 @@ export function Breadcrumb({ event, focusedSeat }: BreadcrumbProps) {
 
 function Chevron() {
   return (
-    <svg aria-hidden width="12" height="12" viewBox="0 0 16 16" className="text-slate-600">
+    <svg aria-hidden width="12" height="12" viewBox="0 0 16 16" className="text-ink/60">
       <path d="M6 3l5 5-5 5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" />
     </svg>
   );

@@ -46,10 +46,10 @@ export function EventsPage() {
         </p>
       )}
       <section className="space-y-4">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-teal-300">
+        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-ink/80">
           VenuX
         </p>
-        <h1 className="max-w-3xl text-4xl font-black tracking-tight text-white md:text-6xl">
+        <h1 className="max-w-3xl text-4xl font-black tracking-tight text-ink md:text-6xl">
           Find your next live experience.
         </h1>
       </section>

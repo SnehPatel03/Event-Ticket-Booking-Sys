@@ -50,14 +50,14 @@ export function EventCard({ event, index = 0 }: EventCardProps) {
   return (
     <article
       ref={cardRef}
-      className="group overflow-hidden rounded-2xl border border-white/10 bg-navy-900 shadow-soft-glow transition-transform duration-300 hover:-translate-y-1"
+      className="group overflow-hidden rounded-brutal border-[3px] border-ink bg-surface shadow-brutal transition-transform duration-150 hover:-translate-y-1 hover:shadow-brutal-hover"
     >
       <Link
         to={`/events/${event.id}`}
         onClick={captureFlipState}
         aria-label={`View ${event.name}`}
       >
-        <div className="aspect-video overflow-hidden bg-navy-950">
+        <div className="aspect-video overflow-hidden bg-paper">
           <img
             data-flip-image
             src={`/events/${event.id}.jpg`}
@@ -68,15 +68,15 @@ export function EventCard({ event, index = 0 }: EventCardProps) {
         </div>
         <div className="space-y-3 p-5">
           <div className="flex items-center justify-between">
-            <span className="rounded-full bg-teal-400/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-teal-300">
+            <span className="rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-ink/80">
               {event.category}
             </span>
-            <span className="text-sm font-semibold text-amber-300">
+            <span className="text-sm font-semibold text-ink/80">
               From ${event.ticketPrice}
             </span>
           </div>
-          <h3 className="text-xl font-bold text-white">{event.name}</h3>
-          <p className="text-sm text-slate-300">
+          <h3 className="text-xl font-bold text-ink">{event.name}</h3>
+          <p className="text-sm text-ink/75">
             {new Date(event.dateTime).toLocaleString()} · {event.venue}
           </p>
           <div>
@@ -86,16 +86,16 @@ export function EventCard({ event, index = 0 }: EventCardProps) {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percentage}
-              className="h-1.5 overflow-hidden rounded-full bg-white/10"
+              className="h-1.5 overflow-hidden rounded-full bg-surface"
             >
               <div
-                className={`h-full ${percentage < 20 ? "bg-amber-400" : "bg-teal-400"}`}
+                className={`h-full ${percentage < 20 ? "bg-primary" : "bg-primary"}`}
                 style={{ width: `${percentage}%` }}
               />
             </div>
             <p
               className={`mt-2 text-xs ${
-                percentage < 20 ? "text-amber-300" : "text-slate-400"
+                percentage < 20 ? "text-ink/80" : "text-ink/70"
               }`}
             >
               {event.seatsAvailable === 0

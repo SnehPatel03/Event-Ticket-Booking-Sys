@@ -164,7 +164,7 @@ describe("events page", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("1 seat left")).toHaveClass("text-amber-300");
+    expect(screen.getByText("1 seat left")).toHaveClass("text-ink/80");
     expect(screen.getAllByRole("meter").at(-1)).toHaveAttribute(
       "aria-valuenow",
       "1",
