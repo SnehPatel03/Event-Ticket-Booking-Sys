@@ -15,9 +15,9 @@ let app: Awaited<typeof import("../../app.js")>["app"];
 
 beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", "postgresql://user:password@host/database");
-  vi.stubEnv("JWT_SECRET", "test-jwt-secret");
+  vi.stubEnv("JWT_SECRET", "test-jwt-secret-that-is-at-least-32-chars");
   app = (await import("../../app.js")).app;
-  app.set("trust proxy", true);
+  app.set("trust proxy", 1);
 });
 
 beforeEach(() => {
@@ -50,13 +50,15 @@ describe("POST /api/auth/register", () => {
     });
     expect(response.body.token).toEqual(expect.any(String));
     expect(response.body.user).not.toHaveProperty("passwordHash");
-    expect(dbMock.user.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        email: "new@example.com",
-        role: "user",
-        passwordHash: expect.not.stringMatching("Password123!"),
+    expect(dbMock.user.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          email: "new@example.com",
+          role: "user",
+          passwordHash: expect.not.stringMatching("Password123!"),
+        }),
       }),
-    });
+    );
   });
 
   it("returns 409 for a duplicate email", async () => {
