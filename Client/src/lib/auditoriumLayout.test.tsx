@@ -9,8 +9,8 @@ import { layoutSectionSeats } from "./venueGeometry";
 vi.mock("@react-three/drei", () => ({
   Html: ({ children }: { children: React.ReactNode }) => children,
 }));
-vi.mock("../three/SectionStands", () => ({ SectionStands: () => null }));
 vi.mock("../three/scenes/AuditoriumHall", () => ({ AuditoriumHall: () => null }));
+vi.mock("../three/scenes/AuditoriumSeating", () => ({ AuditoriumSeating: () => null }));
 vi.mock("../three/scenes/AuditoriumStage", () => ({ AuditoriumStage: () => null }));
 
 function makeSections(count: number): EventSection[] {

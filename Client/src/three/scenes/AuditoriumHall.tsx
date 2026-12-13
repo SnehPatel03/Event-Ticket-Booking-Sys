@@ -3,13 +3,13 @@ import * as THREE from "three";
 
 import type { QualityTier } from "../hooks/useAdaptiveQuality";
 
-interface BoxInstance {
+export interface BoxInstance {
   position: [number, number, number];
   size: [number, number, number];
   rotationY?: number;
 }
 
-function BoxInstances({
+export function BoxInstances({
   instances,
   color,
   emissive = "#000000",
@@ -114,15 +114,6 @@ export function AuditoriumHall({ qualityTier }: { qualityTier: QualityTier }) {
     { position: [-19.8, 7.2, 26.2], size: [1.4, 0.42, 0.12] },
     { position: [19.8, 7.2, 26.2], size: [1.4, 0.42, 0.12] },
   ], []);
-  const aisleLights = useMemo<BoxInstance[]>(() => {
-    const lights: BoxInstance[] = [];
-    for (let z = -13; z <= 10; z += 1.5) {
-      for (const x of [-1, 1]) {
-        lights.push({ position: [x, 0.1, z], size: [0.12, 0.1, 0.42] });
-      }
-    }
-    return lights;
-  }, []);
 
   return (
     <group>
@@ -183,14 +174,6 @@ export function AuditoriumHall({ qualityTier }: { qualityTier: QualityTier }) {
         emissiveIntensity={0.4}
         qualityTier={qualityTier}
       />
-      <BoxInstances
-        instances={aisleLights}
-        color="#ffd23f"
-        emissive="#ffd23f"
-        emissiveIntensity={0.38}
-        qualityTier={qualityTier}
-      />
-
       {/* Rear circulation rail beyond the last audience row. */}
       <mesh position={[0, 1.05, 10.8]}>
         <boxGeometry args={[40, 0.1, 0.1]} />
