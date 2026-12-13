@@ -123,6 +123,7 @@ export function VenueCanvas({
     .sub(cameraTarget)
     .multiplyScalar(overviewScale)
     .add(cameraTarget);
+  const lastMissedClick = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -146,7 +147,6 @@ export function VenueCanvas({
 
   // Double click on empty space returns to the overview. R3F gives us
   // onPointerMissed for single missed clicks; we detect the double tap.
-  const lastMissedClick = useRef(0);
   const handlePointerMissed = () => {
     if (mode !== "picker") return;
     const now = performance.now();

@@ -117,11 +117,11 @@ export function AuditoriumHall({ qualityTier }: { qualityTier: QualityTier }) {
 
   return (
     <group>
-      <ambientLight intensity={0.56} color="#dbe8f5" />
-      <hemisphereLight intensity={0.24} color="#c6d8ed" groundColor="#101722" />
+      <ambientLight intensity={0.78} color="#dbe8f5" />
+      <hemisphereLight intensity={0.38} color="#c6d8ed" groundColor="#16212d" />
       <directionalLight
         position={[0, 14, -9]}
-        intensity={0.72}
+        intensity={0.92}
         color="#c8dfff"
         castShadow={qualityTier >= 2}
       />
@@ -132,33 +132,31 @@ export function AuditoriumHall({ qualityTier }: { qualityTier: QualityTier }) {
       </mesh>
       <mesh position={[0, 0.01, 0]} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[43.8, 55.8]} />
-        <meshStandardMaterial color="#1a2430" roughness={1} />
+        <meshStandardMaterial color="#263442" roughness={1} />
       </mesh>
       <BoxInstances instances={carpetStripes} color="#202a36" qualityTier={qualityTier} />
 
       <mesh position={[-22.2, 8, 0]}>
         <boxGeometry args={[0.45, 16, 56]} />
-        <meshStandardMaterial color="#111923" roughness={0.96} flatShading />
+        <meshStandardMaterial color="#1c2937" roughness={0.96} flatShading />
       </mesh>
       <mesh position={[22.2, 8, 0]}>
         <boxGeometry args={[0.45, 16, 56]} />
-        <meshStandardMaterial color="#111923" roughness={0.96} flatShading />
+        <meshStandardMaterial color="#1c2937" roughness={0.96} flatShading />
       </mesh>
       <mesh position={[0, 8, 27.9]}>
         <boxGeometry args={[44, 16, 0.45]} />
-        <meshStandardMaterial color="#111923" roughness={0.96} flatShading />
+        <meshStandardMaterial color="#1c2937" roughness={0.96} flatShading />
       </mesh>
       <mesh position={[0, 8, -27.9]}>
         <boxGeometry args={[44, 16, 0.45]} />
-        <meshStandardMaterial color="#111923" roughness={0.96} flatShading />
+        <meshStandardMaterial color="#1c2937" roughness={0.96} flatShading />
       </mesh>
       <BoxInstances instances={sideSlats} color="#2b3948" qualityTier={qualityTier} />
       <BoxInstances instances={backSlats} color="#2b3948" qualityTier={qualityTier} />
 
-      <mesh position={[0, 16, 0]} rotation-x={Math.PI / 2}>
-        <planeGeometry args={[44, 56]} />
-        <meshStandardMaterial color="#101722" roughness={0.95} side={THREE.DoubleSide} />
-      </mesh>
+      {/* Keep the ceiling fixtures, but leave the roof open in the picker so
+          the initial camera can show both the seating rake and the stage. */}
       <BoxInstances
         instances={ceilingLights}
         color="#d4e6f5"

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -98,7 +98,7 @@ function SectionSeatBlock({
       seatPlacements.forEach((seat, index) => {
         seatPosition.set(
           seat.x,
-          seat.y + (selected ? 0.035 : 0),
+          seat.y + (selected || hovered ? 0.035 : 0),
           seat.z,
         );
         seatRotation.set(0, seat.rotation, 0);
@@ -212,15 +212,18 @@ export function AuditoriumSeating({
   selectedSectionId,
   onSelectSection,
   qualityTier,
+  hoveredSectionId,
+  onHoverSection,
 }: {
   sections: EventSection[];
   mode: "backdrop" | "picker";
   selectedSectionId: string | null;
   onSelectSection(sectionId: string): void;
   qualityTier: QualityTier;
+  hoveredSectionId: string | null;
+  onHoverSection(sectionId: string | null): void;
 }) {
   const layout = useVenueLayout(sections, "AUDITORIUM");
-  const [hoveredSectionId, setHoveredSectionId] = useState<string | null>(null);
   const aisles = useMemo(
     () => buildAisleInstances(sections, layout.sections),
     [sections, layout],
@@ -253,7 +256,7 @@ export function AuditoriumSeating({
               interactive={mode === "picker"}
               qualityTier={qualityTier}
               onSelect={onSelectSection}
-              onHover={setHoveredSectionId}
+              onHover={onHoverSection}
             />
           );
         })}

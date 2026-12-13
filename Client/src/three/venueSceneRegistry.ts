@@ -33,12 +33,12 @@ const SCENES: Record<VenueType, ComponentType<VenueSceneProps>> = {
 const OVERVIEW_LIMITS: Record<VenueType, ControlsLimits> = {
   STADIUM: { minPolarAngle: 0.45, maxPolarAngle: 1.35, minDistance: 30, maxDistance: 95 },
   AUDITORIUM: {
-    minPolarAngle: 1.02,
-    maxPolarAngle: 1.43,
-    minDistance: 24,
-    maxDistance: 36,
-    minAzimuthAngle: -0.3,
-    maxAzimuthAngle: 0.3,
+    minPolarAngle: 0.98,
+    maxPolarAngle: 1.46,
+    minDistance: 18,
+    maxDistance: 34,
+    minAzimuthAngle: -0.32,
+    maxAzimuthAngle: 0.32,
   },
   THEATRE: { minPolarAngle: 0.5, maxPolarAngle: 1.4, minDistance: 12, maxDistance: 38 },
 };

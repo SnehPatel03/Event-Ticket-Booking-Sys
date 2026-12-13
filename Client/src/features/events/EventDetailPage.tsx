@@ -65,6 +65,11 @@ export function EventDetailPage() {
         <div className="pointer-events-none absolute left-5 top-5 border-2 border-ink bg-primary px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink shadow-brutal sm:left-7 sm:top-7">
           Venue preview
         </div>
+        {event.venueDetails.venueType === "AUDITORIUM" && (
+          <div className="pointer-events-none absolute bottom-4 right-4 border-2 border-ink bg-white px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-ink shadow-brutal">
+            Drag to rotate
+          </div>
+        )}
       </div>
 
       {/* Content */}
