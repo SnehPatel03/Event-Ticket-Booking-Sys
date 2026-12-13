@@ -36,18 +36,18 @@ model User {
 }
 
 model Event {
-  code          String    @id @db.VarChar(32)
-  title         String    @db.VarChar(255)
-  description   String?   @db.Text
-  venue         String    @db.VarChar(255)
-  category      String    @db.VarChar(100)
-  startsAt      DateTime  @map("starts_at") @db.Timestamptz(6)
-  endsAt        DateTime  @map("ends_at") @db.Timestamptz(6)
-  price         Decimal   @db.Decimal(10, 2)
-  availableSeats Int      @map("available_seats") @db.Integer
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
-  bookings      Booking[]
+  code           String    @id @db.VarChar(32)
+  title          String    @db.VarChar(255)
+  description    String?   @db.Text
+  venue          String    @db.VarChar(255)
+  category       String    @db.VarChar(100)
+  startsAt       DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt         DateTime  @map("ends_at") @db.Timestamptz(6)
+  price          Decimal   @db.Decimal(10, 2)
+  availableSeats Int       @map("available_seats") @db.Integer
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
+  bookings       Booking[]
 
   @@map("events")
 }
