@@ -13,6 +13,7 @@ vi.mock("../three/venueParts", () => ({
   makeScreenTexture: () => ({ dispose: vi.fn() }),
 }));
 vi.mock("../three/SectionStands", () => ({ SectionStands: () => null }));
+vi.mock("../three/scenes/AuditoriumHall", () => ({ AuditoriumHall: () => null }));
 
 function makeSections(count: number): EventSection[] {
   return Array.from({ length: count }, (_, index) => ({
