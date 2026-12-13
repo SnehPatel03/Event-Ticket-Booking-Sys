@@ -27,6 +27,20 @@ export interface SectionArcGeometry {
   focusPoint: { x: number; y: number; z: number };
   /** World position for the floating section label. */
   labelPosition: { x: number; y: number; z: number };
+  /** Curved rows used by the auditorium's fixed-width, raked seating blocks. */
+  auditoriumRows?: AuditoriumRowLayout[];
+}
+
+export interface AuditoriumRowLayout {
+  rowIndex: number;
+  radius: number;
+  centerZ: number;
+  stageCenterZ: number;
+  y: number;
+  leftX: number;
+  rightX: number;
+  bow: number;
+  seatsPerRow: number;
 }
 
 export interface VenueLayout {
@@ -116,6 +130,10 @@ export function layoutVenue(
   sections: EventSection[],
   plan?: SeatingPlan,
 ): VenueLayout {
+  if (venueType === "AUDITORIUM") {
+    return layoutAuditoriumVenue(sections, plan);
+  }
+
   const blueprint = VENUE_BLUEPRINTS[venueType] ?? VENUE_BLUEPRINTS.STADIUM;
   const sorted = [...sections].sort((a, b) => a.order - b.order);
   const tierOfSection = plan
@@ -183,6 +201,99 @@ export function layoutVenue(
   };
 }
 
+/**
+ * Builds the auditorium's rows from section data. Rows keep a consistent
+ * section width and use a shallow curve toward the stage instead of widening
+ * into a fan. The upper row bank is added when there are more than three
+ * sections.
+ */
+function layoutAuditoriumVenue(
+  sections: EventSection[],
+  plan?: SeatingPlan,
+): VenueLayout {
+  const sorted = [...sections].sort((a, b) => a.order - b.order);
+  const sectionCount = sorted.length;
+  const centerZ = -20.5;
+  const focusPoint = { x: 0, y: 1.2, z: centerZ };
+  const aisleWidth = 2;
+  const hallInnerWidth = 40;
+  const totalAisles = aisleWidth * Math.max(0, sectionCount - 1);
+  const usableWidth = Math.max(sectionCount * 0.7, hallInnerWidth - totalAisles);
+  const weights = sorted.map((section, index) =>
+    /center/i.test(section.name) || (sectionCount === 3 && index === 1) ? 1.45 : 1,
+  );
+  const weightTotal = weights.reduce((total, weight) => total + weight, 0);
+  let left = -usableWidth / 2;
+  const rowCount = plan
+    ? plan.rowsByTier.reduce((total, rows) => total + rows, 0)
+    : sectionCount > 3
+      ? 18
+      : 16;
+  const lowerRows = sectionCount > 3
+    ? Math.max(1, Math.floor(rowCount / 2))
+    : rowCount;
+  const stageZ = centerZ;
+  const sectionGeometries = new Map<string, SectionArcGeometry>();
+
+  sorted.forEach((section, sectionIndex) => {
+    const width = usableWidth * (weights[sectionIndex] / weightTotal);
+    const right = left + width;
+    const rows: AuditoriumRowLayout[] = Array.from({ length: rowCount }, (_, rowIndex) => {
+      const upperTier = rowIndex >= lowerRows;
+      const tier = upperTier ? 1 : 0;
+      const tierRow = upperTier ? rowIndex - lowerRows : rowIndex;
+      const sectionRows = plan?.rowsByTier[tier];
+      const rowRadius = 10.5 + rowIndex * 0.9;
+      const rowY = upperTier
+        ? 5.7 + tierRow * 0.35
+        : 1.4 + rowIndex * 0.35;
+      const seatsPerRow = plan?.seatsPerRowByTier[tier]
+        ?? Math.max(3, Math.floor(width / 0.72));
+      return {
+        rowIndex,
+        radius: rowRadius,
+        centerZ: stageZ + 10.5 + rowIndex * 0.9,
+        stageCenterZ: stageZ,
+        y: rowY,
+        leftX: left,
+        rightX: right,
+        bow: 1.6,
+        seatsPerRow: Math.max(1, seatsPerRow),
+      };
+    });
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    const centerX = (left + right) / 2;
+    const centerAngle = Math.atan2(centerX, first.centerZ - stageZ);
+    const labelZ = last.centerZ + last.bow * Math.pow(centerX / Math.max(width / 2, 0.01), 2);
+    const sectionGeometry: SectionArcGeometry = {
+      sectionId: section.id,
+      tier: 0,
+      angleStart: Math.atan2(left, first.centerZ - stageZ),
+      angleEnd: Math.atan2(right, first.centerZ - stageZ),
+      centerAngle,
+      radiusX: first.radius,
+      radiusZ: first.radius,
+      baseY: first.y,
+      rowRise: 0.35,
+      rowDepth: 0.9,
+      rows: rowCount,
+      seatsPerRow: Math.max(...rows.map((row) => row.seatsPerRow)),
+      focusPoint,
+      labelPosition: {
+        x: centerX,
+        y: last.y + 1.2,
+        z: labelZ,
+      },
+      auditoriumRows: rows,
+    };
+    sectionGeometries.set(section.id, sectionGeometry);
+    left = right + aisleWidth;
+  });
+
+  return { venueType: "AUDITORIUM", sections: sectionGeometries, tierCount: sectionCount > 3 ? 2 : 1 };
+}
+
 export interface SeatPlacement {
   x: number;
   y: number;
@@ -202,6 +313,30 @@ export interface SeatPlacement {
 export function layoutSectionSeats(
   geometry: SectionArcGeometry,
 ): SeatPlacement[] {
+  if (geometry.auditoriumRows) {
+    const placements: SeatPlacement[] = [];
+    geometry.auditoriumRows.forEach((row) => {
+      for (let seat = 0; seat < row.seatsPerRow; seat += 1) {
+        const t = (seat + 0.5) / row.seatsPerRow;
+        const x = row.leftX + (row.rightX - row.leftX) * t;
+        const centerX = (row.leftX + row.rightX) / 2;
+        const halfWidth = Math.max((row.rightX - row.leftX) / 2, 0.01);
+        const normalizedX = (x - centerX) / halfWidth;
+        const z = row.centerZ + row.bow * normalizedX * normalizedX;
+        placements.push({
+          x,
+          y: row.y,
+          z,
+          rotation: Math.atan2(x - geometry.focusPoint.x, z - geometry.focusPoint.z) + Math.PI,
+          rowLabel: rowLabel(row.rowIndex),
+          seatNumber: String(seat + 1),
+          index: placements.length,
+        });
+      }
+    });
+    return placements;
+  }
+
   const placements: SeatPlacement[] = [];
   const { rows, seatsPerRow } = geometry;
   for (let row = 0; row < rows; row += 1) {
@@ -232,6 +367,15 @@ export function layoutSectionSeats(
 export function sectionCameraPlacement(
   geometry: SectionArcGeometry,
 ): { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number } } {
+  if (geometry.auditoriumRows) {
+    const lastRow = geometry.auditoriumRows[geometry.auditoriumRows.length - 1];
+    const centerX = (lastRow.leftX + lastRow.rightX) / 2;
+    return {
+      position: { x: centerX, y: lastRow.y + 3.5, z: lastRow.centerZ + 5 },
+      target: { x: geometry.focusPoint.x, y: geometry.focusPoint.y + 1.2, z: geometry.focusPoint.z },
+    };
+  }
+
   const backRowX = geometry.radiusX + geometry.rows * geometry.rowDepth;
   const backRowZ = geometry.radiusZ + geometry.rows * geometry.rowDepth;
   const a = geometry.centerAngle;
@@ -258,7 +402,7 @@ export function overviewCamera(venueType: VenueType): {
 } {
   switch (venueType) {
     case "AUDITORIUM":
-      return { position: { x: 0, y: 13, z: 26 }, target: { x: 0, y: 1.5, z: -2 } };
+      return { position: { x: 0, y: 21, z: 46 }, target: { x: 0, y: 4.2, z: -7 } };
     case "THEATRE":
       return { position: { x: 2, y: 9, z: 18 }, target: { x: 0, y: 2, z: -3 } };
     case "STADIUM":
