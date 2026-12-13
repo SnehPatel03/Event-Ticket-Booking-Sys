@@ -21,18 +21,3 @@ services:
         sync: false
       - key: SEED_DEMO_DATA
         value: "false"
-
-  - type: web
-    runtime: static
-    name: venux-client
-    buildCommand: npm ci --prefix Client && npm run build --prefix Client
-    staticPublishPath: Client/dist
-    envVars:
-      - key: VITE_USE_MOCKS
-        value: "false"
-      - key: VITE_API_URL
-        sync: false
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
