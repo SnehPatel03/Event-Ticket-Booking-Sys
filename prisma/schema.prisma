@@ -53,6 +53,18 @@ model Event {
   @@map("events")
 }
 
+model Venue {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String   @db.VarChar(255)
+  address   String   @db.VarChar(255)
+  city      String   @db.VarChar(100)
+  country   String   @db.VarChar(100)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("venues")
+}
+
 model Booking {
   id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId     String        @map("user_id") @db.Uuid
