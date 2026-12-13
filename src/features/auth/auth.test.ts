@@ -89,6 +89,27 @@ describe("POST /api/auth/register", () => {
   });
 });
 
+describe("auth repository", () => {
+  it("maps a Prisma P2002 error to a duplicate email error", async () => {
+    dbMock.user.create.mockRejectedValue({
+      name: "PrismaClientKnownRequestError",
+      code: "P2002",
+    });
+    const { createAuthUser } = await import("./auth.repository.js");
+
+    await expect(
+      createAuthUser({
+        email: "duplicate@example.com",
+        passwordHash: "hash",
+        role: "user",
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      code: "EMAIL_ALREADY_EXISTS",
+    });
+  });
+});
+
 describe("POST /api/auth/login", () => {
   it("logs in with a valid email and password", async () => {
     dbMock.user.findUnique.mockResolvedValue({

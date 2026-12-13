@@ -1,5 +1,3 @@
-import { Prisma } from "@prisma/client";
-
 import { getDb } from "../../db/client.js";
 import { createAppError } from "../../shared/errors/app-error.js";
 
@@ -10,6 +8,17 @@ export interface AuthUser {
   email: string;
   passwordHash: string;
   role: AuthRole;
+}
+
+function isPrismaRequestError(
+  error: unknown,
+): error is { code: string } {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string"
+  );
 }
 
 export async function findAuthUserByEmail(
@@ -42,10 +51,7 @@ export async function createAuthUser(input: {
       },
     });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    if (isPrismaRequestError(error) && error.code === "P2002") {
       throw createAppError(
         409,
         "Email already exists",
