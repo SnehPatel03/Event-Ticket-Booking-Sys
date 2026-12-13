@@ -514,10 +514,11 @@ export function createApiClient(options: ApiClientOptions) {
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
+export const useMocks =
+  import.meta.env.MODE === "test" || import.meta.env.VITE_USE_MOCKS === "true";
+
 export const apiClient = createApiClient({
-  useMocks: import.meta.env.VITE_USE_MOCKS === "true",
+  useMocks,
   apiBaseUrl: import.meta.env.VITE_API_URL ?? "http://localhost:3000",
   getToken: () => sessionStorage.getItem("venux-auth-token"),
 });
-
-export const useMocks = import.meta.env.VITE_USE_MOCKS === "true";

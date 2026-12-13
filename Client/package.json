@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
+    "@fontsource-variable/geist": "^5.3.1",
     "@fontsource/space-grotesk": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
     "@gsap/react": "^2.1.2",
@@ -29,6 +30,7 @@
     "react-dom": "^19.2.1",
     "react-hook-form": "^7.68.0",
     "react-router-dom": "^7.10.1",
+    "shadcn": "^4.24.1",
     "socket.io-client": "^4.8.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",

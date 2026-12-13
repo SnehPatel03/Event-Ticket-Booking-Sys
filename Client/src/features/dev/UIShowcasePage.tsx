@@ -1,5 +1,5 @@
-import { Badge } from "../../components/ui/Badge";
-import { Button } from "../../components/ui/Button";
+import { Badge } from "../../components/ui/VxBadge";
+import { Button } from "../../components/ui/VxButton";
 import {
   Card,
   CardContent,
@@ -7,10 +7,10 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "../../components/ui/Card";
-import { Input } from "../../components/ui/Input";
-import { Label } from "../../components/ui/Label";
-import { Skeleton } from "../../components/ui/Skeleton";
+} from "../../components/ui/VxCard";
+import { Input } from "../../components/ui/VxInput";
+import { Label } from "../../components/ui/VxLabel";
+import { Skeleton } from "../../components/ui/VxSkeleton";
 
 export function UIShowcasePage() {
   return (
