@@ -23,9 +23,13 @@ export async function findVenues() {
 }
 
 export async function findVenueById(id: string) {
-  return getDb().venue.findUnique({
+  const venue = await getDb().venue.findUnique({
     where: { id },
   });
+  if (!venue) {
+    throw createAppError(404, "Venue not found", "VENUE_NOT_FOUND");
+  }
+  return venue;
 }
 
 export async function createVenue(input: VenueInput) {

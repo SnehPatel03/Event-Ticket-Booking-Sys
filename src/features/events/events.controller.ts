@@ -15,6 +15,16 @@ interface EventService {
   update(code: string, input: EventUpdate): Promise<unknown>;
   delete(code: string): Promise<void>;
   addSeats(code: string, seats: number): Promise<unknown>;
+  getDetails(id: string): Promise<unknown>;
+}
+
+export function getEventController(service: EventService): RequestHandler {
+  return async (request, response) => {
+    const event = await service.getDetails(
+      getPathParam(request.params.id),
+    );
+    response.status(200).json({ event });
+  };
 }
 
 export function createEventController(service: EventService): RequestHandler {

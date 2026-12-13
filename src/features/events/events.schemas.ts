@@ -15,6 +15,9 @@ const baseEventFields = {
   price: z.number().nonnegative().optional(),
   seatsAvailable: z.number().int().positive().optional(),
   availableSeats: z.number().int().positive().optional(),
+  venueId: z.uuid().optional(),
+  layoutId: z.uuid().optional(),
+  seatingMode: z.enum(["GENERAL_ADMISSION", "ASSIGNED"]).optional(),
 };
 
 export const createEventSchema = z
@@ -64,6 +67,9 @@ export const createEventSchema = z
     ticketPrice: event.ticketPrice ?? event.price!,
     seatsAvailable:
       event.seatsAvailable ?? event.availableSeats!,
+    venueId: event.venueId,
+    layoutId: event.layoutId,
+    seatingMode: event.seatingMode ?? "GENERAL_ADMISSION",
   }));
 
 export const updateEventSchema = z
@@ -80,6 +86,9 @@ export const updateEventSchema = z
     price: baseEventFields.price,
     seatsAvailable: z.number().int().nonnegative().optional(),
     availableSeats: z.number().int().nonnegative().optional(),
+    venueId: baseEventFields.venueId,
+    layoutId: baseEventFields.layoutId,
+    seatingMode: baseEventFields.seatingMode,
   })
   .refine((event) => Object.keys(event).length > 0, {
     message: "At least one field is required",
@@ -97,6 +106,9 @@ export const updateEventSchema = z
     ticketPrice: event.ticketPrice ?? event.price,
     seatsAvailable:
       event.seatsAvailable ?? event.availableSeats,
+    venueId: event.venueId,
+    layoutId: event.layoutId,
+    seatingMode: event.seatingMode,
   }));
 
 export const searchEventsSchema = z.object({
@@ -125,4 +137,8 @@ export const bookTicketsSchema = z.object({
 
 export const addSeatsSchema = z.object({
   seats: z.number().int().positive(),
+});
+
+export const eventIdParamSchema = z.object({
+  id: z.uuid(),
 });

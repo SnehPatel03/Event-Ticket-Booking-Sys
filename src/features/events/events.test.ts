@@ -9,8 +9,13 @@ const dbMock = vi.hoisted(() => ({
     create: vi.fn(),
     findMany: vi.fn(),
     update: vi.fn(),
+    findUnique: vi.fn(),
     delete: vi.fn(),
     updateMany: vi.fn(),
+  },
+  venue: {
+    findFirst: vi.fn(),
+    create: vi.fn(),
   },
   booking: {
     findMany: vi.fn(),
@@ -49,6 +54,13 @@ beforeEach(() => {
         : { id: "user-id", role: "user" },
     ),
   );
+  dbMock.venue.findFirst.mockResolvedValue({
+    id: "550e8400-e29b-41d4-a716-446655440001",
+  });
+  dbMock.event.findUnique.mockResolvedValue({
+    id: eventId,
+    seatingMode: "GENERAL_ADMISSION",
+  });
 });
 
 function auth(token: string) {

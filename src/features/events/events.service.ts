@@ -1,12 +1,15 @@
 import { randomUUID } from "node:crypto";
 
 import type { Clock } from "../../shared/clock.js";
+import { createAppError } from "../../shared/errors/app-error.js";
 
 import {
   addEventSeats,
   createEvent,
   deleteEvent,
+  ensureBasicVenue,
   findUpcomingEvents,
+  findEventDetails,
   searchEvents,
   updateEvent,
   type EventInput,
@@ -21,11 +24,48 @@ export function generateEventCode(): string {
 export async function createEventService(
   input: Omit<EventInput, "eventCode"> & { eventCode?: string },
 ) {
+  const venueId =
+    input.venueId ?? (await ensureBasicVenue(input.venue));
   const event = await createEvent({
     ...input,
     eventCode: input.eventCode ?? generateEventCode(),
+    venueId,
   });
   return toFlatEvent(event);
+}
+
+export async function getEventDetailsService(eventId: string) {
+  const event = await findEventDetails(eventId);
+  if (!event) {
+    throw createAppError(404, "Event not found", "EVENT_NOT_FOUND");
+  }
+  const flat = toFlatEvent(event);
+  const prices = event.eventSeats.map((seat: { price: unknown }) =>
+    Number(seat.price),
+  );
+  return {
+    ...flat,
+    venueDetails: event.venueDetails,
+    layout: event.layout,
+    sections: event.layout?.sections ?? [],
+    camera:
+      event.layout
+        ? {
+            position: event.layout.cameraPosition,
+            target: event.layout.cameraTarget,
+          }
+        : null,
+    priceRange:
+      prices.length > 0
+        ? {
+            min: Math.min(...prices),
+            max: Math.max(...prices),
+          }
+        : {
+            min: flat.ticketPrice,
+            max: flat.ticketPrice,
+          },
+  };
 }
 
 export async function listUpcomingEvents(clock: Clock) {

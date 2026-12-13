@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 
 import { getDb } from "../../db/client.js";
+import { emitRealtime } from "../../realtime/realtime.js";
 import { createAppError } from "../../shared/errors/app-error.js";
 
 export interface BookingEvent {
@@ -8,6 +9,7 @@ export interface BookingEvent {
   dateTime: Date;
   seatsAvailable: number;
   price: number | Prisma.Decimal;
+  seatingMode: "GENERAL_ADMISSION" | "ASSIGNED";
 }
 
 export interface BookingForCancellation {
@@ -19,6 +21,7 @@ export interface BookingForCancellation {
   event: {
     dateTime: Date;
   };
+  bookingSeats?: Array<{ eventSeatId: string }>;
 }
 
 export async function findEventForBooking(
@@ -31,8 +34,128 @@ export async function findEventForBooking(
       dateTime: true,
       seatsAvailable: true,
       price: true,
+      seatingMode: true,
     },
   });
+}
+
+export async function bookAssignedTicketsRepository(
+  userId: string,
+  eventId: string,
+  eventSeatIds: string[],
+  now: Date,
+) {
+  const createdBooking = await getDb().$transaction(
+    async (transaction): Promise<unknown> => {
+    const event = await transaction.event.findUnique({
+      where: { id: eventId },
+      select: {
+        id: true,
+        dateTime: true,
+        seatingMode: true,
+      },
+    });
+    if (!event || event.seatingMode !== "ASSIGNED") {
+      throw createAppError(
+        422,
+        "Event does not use assigned seating",
+        "NOT_ASSIGNED_EVENT",
+      );
+    }
+    if (event.dateTime <= now) {
+      throw createAppError(
+        422,
+        "Event has already started",
+        "EVENT_ALREADY_STARTED",
+      );
+    }
+
+    const heldSeats = await transaction.eventSeat.findMany({
+      where: {
+        id: { in: eventSeatIds },
+        eventId,
+        status: "HELD",
+        holdUserId: userId,
+        holdExpiresAt: { gt: now },
+      },
+      select: {
+        id: true,
+        price: true,
+      },
+    });
+    if (heldSeats.length !== eventSeatIds.length) {
+      throw createAppError(
+        409,
+        "One or more holds are unavailable or expired",
+        "SEATS_UNAVAILABLE",
+      );
+    }
+
+    const totalPrice = heldSeats.reduce(
+      (sum, seat) => sum.add(seat.price),
+      new Prisma.Decimal(0),
+    );
+    const booking = await transaction.booking.create({
+      data: {
+        userId,
+        eventId,
+        tickets: heldSeats.length,
+        totalPrice,
+        status: "confirmed",
+      },
+    });
+
+    await transaction.bookingSeat.createMany({
+      data: heldSeats.map((seat) => ({
+        bookingId: booking.id,
+        eventSeatId: seat.id,
+        priceSnapshot: seat.price,
+        status: "confirmed",
+      })),
+    });
+
+    const sold = await transaction.eventSeat.updateMany({
+      where: {
+        id: { in: eventSeatIds },
+        eventId,
+        status: "HELD",
+        holdUserId: userId,
+        holdExpiresAt: { gt: now },
+      },
+      data: {
+        status: "SOLD",
+        holdUserId: null,
+        holdExpiresAt: null,
+      },
+    });
+    if (sold.count !== eventSeatIds.length) {
+      throw createAppError(
+        409,
+        "One or more holds changed during confirmation",
+        "SEATS_UNAVAILABLE",
+      );
+    }
+
+    await transaction.event.update({
+      where: { id: eventId },
+      data: {
+        seatsAvailable: {
+          decrement: eventSeatIds.length,
+        },
+      },
+    });
+
+      return booking;
+    },
+  );
+  emitRealtime(eventId, "seat:sold", {
+    eventSeatIds,
+    userId,
+  });
+  emitRealtime(eventId, "event:availability-updated", {
+    eventId,
+  });
+  return createdBooking;
 }
 
 export async function bookTicketsRepository(
@@ -41,7 +164,8 @@ export async function bookTicketsRepository(
   tickets: number,
   now: Date,
 ) {
-  return getDb().$transaction(async (transaction) => {
+  const createdBooking = await getDb().$transaction(
+    async (transaction): Promise<unknown> => {
     const event = await transaction.event.findUnique({
       where: { id: eventId },
       select: {
@@ -85,16 +209,21 @@ export async function bookTicketsRepository(
       );
     }
 
-    return transaction.booking.create({
-      data: {
-        userId,
-        eventId,
-        tickets,
-        totalPrice: new Prisma.Decimal(event.price).mul(tickets),
-        status: "confirmed",
-      },
-    });
+      return transaction.booking.create({
+        data: {
+          userId,
+          eventId,
+          tickets,
+          totalPrice: new Prisma.Decimal(event.price).mul(tickets),
+          status: "confirmed",
+        },
+      });
+    },
+  );
+  emitRealtime(eventId, "event:availability-updated", {
+    eventId,
   });
+  return createdBooking;
 }
 
 export async function findBookingsByUser(userId: string) {
@@ -111,6 +240,69 @@ export async function findBookingsByUser(userId: string) {
           price: true,
         },
       },
+      bookingSeats: {
+        select: {
+          eventSeatId: true,
+        },
+      },
+    },
+    orderBy: { bookedAt: "desc" },
+  });
+}
+
+export async function findBookingById(bookingId: string) {
+  return getDb().booking.findUnique({
+    where: { id: bookingId },
+    include: {
+      event: {
+        include: {
+          venueDetails: true,
+          layout: true,
+        },
+      },
+      bookingSeats: {
+        include: {
+          eventSeat: {
+            include: {
+              seat: {
+                include: {
+                  section: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+}
+
+export async function findAllBookings() {
+  return getDb().booking.findMany({
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+        },
+      },
+      event: true,
+    },
+    orderBy: { bookedAt: "desc" },
+  });
+}
+
+export async function findEventBookings(eventId: string) {
+  return getDb().booking.findMany({
+    where: { eventId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          email: true,
+        },
+      },
+      bookingSeats: true,
     },
     orderBy: { bookedAt: "desc" },
   });
@@ -140,8 +332,9 @@ export async function cancelBookingRepository(
   bookingId: string,
   eventId: string,
   tickets: number,
+  eventSeatIds?: string[],
 ) {
-  return getDb().$transaction(async (transaction) => {
+  const cancelledBooking = await getDb().$transaction(async (transaction) => {
     const cancelled = await transaction.booking.updateMany({
       where: {
         id: bookingId,
@@ -157,6 +350,35 @@ export async function cancelBookingRepository(
       );
     }
 
+    if (eventSeatIds && eventSeatIds.length > 0) {
+      await transaction.bookingSeat.updateMany({
+        where: {
+          bookingId,
+          status: "confirmed",
+        },
+        data: { status: "cancelled" },
+      });
+      const released = await transaction.eventSeat.updateMany({
+        where: {
+          id: { in: eventSeatIds },
+          eventId,
+          status: "SOLD",
+        },
+        data: {
+          status: "AVAILABLE",
+          holdUserId: null,
+          holdExpiresAt: null,
+        },
+      });
+      if (released.count !== eventSeatIds.length) {
+        throw createAppError(
+          409,
+          "Seat state changed during cancellation",
+          "SEATS_UNAVAILABLE",
+        );
+      }
+    }
+
     await transaction.event.update({
       where: { id: eventId },
       data: { seatsAvailable: { increment: tickets } },
@@ -166,4 +388,11 @@ export async function cancelBookingRepository(
       where: { id: bookingId },
     });
   });
+  emitRealtime(eventId, "seat:released", {
+    eventSeatIds,
+  });
+  emitRealtime(eventId, "event:availability-updated", {
+    eventId,
+  });
+  return cancelledBooking;
 }

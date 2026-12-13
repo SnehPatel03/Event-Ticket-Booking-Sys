@@ -14,6 +14,12 @@ export interface BookingsRepository {
     tickets: number,
     now: Date,
   ): Promise<unknown>;
+  bookAssignedTickets(
+    userId: string,
+    eventId: string,
+    eventSeatIds: string[],
+    now: Date,
+  ): Promise<unknown>;
   findBookingsByUser(userId: string): Promise<
     Array<{
       status: "confirmed" | "cancelled";
@@ -21,6 +27,11 @@ export interface BookingsRepository {
       [key: string]: unknown;
     }>
   >;
+  findBookingById(bookingId: string): Promise<
+    { userId: string; [key: string]: unknown } | null
+  >;
+  findAllBookings(): Promise<unknown>;
+  findEventBookings(eventId: string): Promise<unknown>;
   findBookingForCancellation(
     bookingId: string,
   ): Promise<BookingForCancellation | null>;
@@ -28,6 +39,7 @@ export interface BookingsRepository {
     bookingId: string,
     eventId: string,
     tickets: number,
+    eventSeatIds?: string[],
   ): Promise<unknown>;
 }
 
@@ -39,9 +51,13 @@ export function createBookingsService(
     async bookTickets(
       userId: string,
       eventId: string,
-      tickets: number,
+      tickets?: number,
+      eventSeatIds?: string[],
     ) {
-      if (!Number.isInteger(tickets) || tickets < 1) {
+      if (
+        eventSeatIds === undefined &&
+        (!Number.isInteger(tickets) || (tickets ?? 0) < 1)
+      ) {
         throw createAppError(
           400,
           "Tickets must be a whole number of at least 1",
@@ -58,6 +74,35 @@ export function createBookingsService(
           422,
           "Event has already started",
           "EVENT_ALREADY_STARTED",
+        );
+      }
+      if (event.seatingMode === "ASSIGNED") {
+        if (!eventSeatIds) {
+          throw createAppError(
+            422,
+            "This event uses assigned seating; send eventSeatIds",
+            "ASSIGNED_SEATING_REQUIRED",
+          );
+        }
+        return repository.bookAssignedTickets(
+          userId,
+          eventId,
+          eventSeatIds,
+          clock.now(),
+        );
+      }
+      if (tickets === undefined) {
+        throw createAppError(
+          400,
+          "Tickets must be a whole number of at least 1",
+          "VALIDATION_ERROR",
+        );
+      }
+      if (eventSeatIds) {
+        throw createAppError(
+          422,
+          "This event uses general admission; send tickets",
+          "GENERAL_ADMISSION_REQUIRED",
         );
       }
       return repository.bookTickets(
@@ -77,6 +122,29 @@ export function createBookingsService(
           booking.status === "confirmed" &&
           booking.event.dateTime > now,
       }));
+    },
+
+    async getBooking(userId: string, bookingId: string) {
+      const booking = await repository.findBookingById(bookingId);
+      if (!booking) {
+        throw createAppError(
+          404,
+          "Booking not found",
+          "BOOKING_NOT_FOUND",
+        );
+      }
+      if (booking.userId !== userId) {
+        throw createAppError(403, "Forbidden", "FORBIDDEN");
+      }
+      return booking;
+    },
+
+    async getAllBookings() {
+      return repository.findAllBookings();
+    },
+
+    async getEventBookings(eventId: string) {
+      return repository.findEventBookings(eventId);
     },
 
     async cancelBooking(userId: string, bookingId: string) {
@@ -101,7 +169,7 @@ export function createBookingsService(
       }
       if (booking.event.dateTime <= clock.now()) {
         throw createAppError(
-          409,
+          422,
           "Event has already started",
           "EVENT_ALREADY_STARTED",
         );
@@ -111,6 +179,7 @@ export function createBookingsService(
         bookingId,
         booking.eventId,
         booking.tickets,
+        booking.bookingSeats?.map((seat) => seat.eventSeatId),
       );
     },
   };

@@ -339,7 +339,7 @@ describe("POST /api/bookings/:id/cancel", () => {
     await expect(
       service.cancelBooking("user-id", "booking-id"),
     ).rejects.toMatchObject({
-      statusCode: 409,
+      statusCode: 422,
       code: "EVENT_ALREADY_STARTED",
     });
   });

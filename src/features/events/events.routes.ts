@@ -11,6 +11,7 @@ import {
   addSeatsController,
   createEventController,
   deleteEventController,
+  getEventController,
   listEventsController,
   searchEventsController,
   updateEventController,
@@ -18,6 +19,7 @@ import {
 import {
   addSeatsSchema,
   createEventSchema,
+  eventIdParamSchema,
   searchEventsSchema,
   updateEventSchema,
 } from "./events.schemas.js";
@@ -25,6 +27,7 @@ import {
   addEventSeatsService,
   createEventService,
   deleteEventService,
+  getEventDetailsService,
   listUpcomingEvents,
   searchEventsService,
   updateEventService,
@@ -39,6 +42,7 @@ const eventService = {
   update: updateEventService,
   delete: deleteEventService,
   addSeats: addEventSeatsService,
+  getDetails: getEventDetailsService,
 };
 
 const handleCreate = createEventController(eventService);
@@ -47,6 +51,7 @@ const handleSearch = searchEventsController(eventService);
 const handleUpdate = updateEventController(eventService);
 const handleDelete = deleteEventController(eventService);
 const handleAddSeats = addSeatsController(eventService);
+const handleGet = getEventController(eventService);
 
 export const eventsRouter = Router();
 
@@ -62,6 +67,11 @@ eventsRouter.get(
   "/search",
   validate(searchEventsSchema, "query"),
   handleSearch,
+);
+eventsRouter.get(
+  "/:id",
+  validate(eventIdParamSchema, "params"),
+  handleGet,
 );
 eventsRouter.put(
   "/:id",

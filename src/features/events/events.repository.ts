@@ -13,6 +13,9 @@ export interface EventInput {
   dateTime: Date;
   ticketPrice: number;
   seatsAvailable: number;
+  venueId?: string;
+  layoutId?: string;
+  seatingMode?: "GENERAL_ADMISSION" | "ASSIGNED";
 }
 
 export interface EventUpdate {
@@ -24,6 +27,9 @@ export interface EventUpdate {
   dateTime?: Date;
   ticketPrice?: number;
   seatsAvailable?: number;
+  venueId?: string;
+  layoutId?: string;
+  seatingMode?: "GENERAL_ADMISSION" | "ASSIGNED";
 }
 
 export interface EventSearch {
@@ -49,8 +55,50 @@ export async function createEvent(input: EventInput) {
         "EVENT_CODE_CONFLICT",
       );
     }
+
     throw error;
   }
+}
+
+export async function ensureBasicVenue(name: string): Promise<string> {
+  const existing = await getDb().venue.findFirst({
+    where: { name },
+    select: { id: true },
+  });
+  if (existing) {
+    return existing.id;
+  }
+  const venue = await getDb().venue.create({
+    data: {
+      name,
+      address: "Not provided",
+      city: "Not provided",
+      country: "Not provided",
+    },
+    select: { id: true },
+  });
+  return venue.id;
+}
+
+export async function findEventDetails(eventId: string) {
+  return getDb().event.findUnique({
+    where: { id: eventId },
+    include: {
+      venueDetails: true,
+      layout: {
+        include: {
+          sections: {
+            orderBy: { order: "asc" },
+          },
+        },
+      },
+      eventSeats: {
+        select: {
+          price: true,
+        },
+      },
+    },
+  });
 }
 
 export async function findUpcomingEvents(now: Date) {
@@ -141,6 +189,23 @@ export async function deleteEvent(id: string) {
 
 export async function addEventSeats(id: string, seats: number) {
   try {
+    const event = await getDb().event.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        seatingMode: true,
+      },
+    });
+    if (!event) {
+      throw createAppError(404, "Event not found", "EVENT_NOT_FOUND");
+    }
+    if (event.seatingMode === "ASSIGNED") {
+      throw createAppError(
+        422,
+        "Assigned events do not support adding seats",
+        "ASSIGNED_EVENT",
+      );
+    }
     return await getDb().event.update({
       where: { id },
       data: { seatsAvailable: { increment: seats } },
@@ -165,6 +230,13 @@ function toDatabaseEventCreate(
     dateTime: input.dateTime,
     price: input.ticketPrice,
     seatsAvailable: input.seatsAvailable,
+    venueDetails: input.venueId
+      ? { connect: { id: input.venueId } }
+      : undefined,
+    layout: input.layoutId
+      ? { connect: { id: input.layoutId } }
+      : undefined,
+    seatingMode: input.seatingMode,
   };
 }
 
@@ -180,6 +252,13 @@ function toDatabaseEventUpdate(
     dateTime: input.dateTime,
     price: input.ticketPrice,
     seatsAvailable: input.seatsAvailable,
+    venueDetails: input.venueId
+      ? { connect: { id: input.venueId } }
+      : undefined,
+    layout: input.layoutId
+      ? { connect: { id: input.layoutId } }
+      : undefined,
+    seatingMode: input.seatingMode,
   };
 }
 
