@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
 
 import { validateEnv } from "../../config/env.js";
@@ -11,12 +11,24 @@ import { AuthService } from "./auth.service.js";
 import { BcryptPasswordHasher } from "./password-hasher.js";
 import { JwtTokenService } from "./token-service.js";
 
-const env = validateEnv(process.env);
-const repository = new PrismaAuthRepository();
-const passwordHasher = new BcryptPasswordHasher();
-const tokenService = new JwtTokenService(env.JWT_SECRET);
-const service = new AuthService(repository, passwordHasher, tokenService);
-const controller = new AuthController(service);
+let controller: AuthController | undefined;
+
+function getController(): AuthController {
+  if (!controller) {
+    const env = validateEnv(process.env);
+    const repository = new PrismaAuthRepository();
+    const passwordHasher = new BcryptPasswordHasher();
+    const tokenService = new JwtTokenService(env.JWT_SECRET);
+    const service = new AuthService(repository, passwordHasher, tokenService);
+    controller = new AuthController(service);
+  }
+  return controller;
+}
+
+const registerHandler: RequestHandler = (request, response, next) =>
+  getController().register(request, response, next);
+const loginHandler: RequestHandler = (request, response, next) =>
+  getController().login(request, response, next);
 
 export const authRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -37,11 +49,11 @@ authRouter.post(
   "/register",
   authRateLimiter,
   validate(registerSchema),
-  controller.register,
+  registerHandler,
 );
 authRouter.post(
   "/login",
   authRateLimiter,
   validate(loginSchema),
-  controller.login,
+  loginHandler,
 );

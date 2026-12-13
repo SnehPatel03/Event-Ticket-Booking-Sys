@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 
-import { db } from "../../db/client.js";
+import { getDb } from "../../db/client.js";
 import { AppError } from "../../shared/errors/app-error.js";
 
 export type AuthRole = "user" | "admin";
@@ -23,7 +23,7 @@ export interface AuthRepository {
 
 export class PrismaAuthRepository implements AuthRepository {
   async findByEmail(email: string): Promise<AuthUser | null> {
-    return db.user.findUnique({
+    return getDb().user.findUnique({
       where: { email },
       select: {
         id: true,
@@ -40,7 +40,7 @@ export class PrismaAuthRepository implements AuthRepository {
     role: "user";
   }): Promise<AuthUser> {
     try {
-      return await db.user.create({
+      return await getDb().user.create({
         data: input,
         select: {
           id: true,

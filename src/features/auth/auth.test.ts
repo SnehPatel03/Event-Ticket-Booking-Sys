@@ -9,7 +9,7 @@ const dbMock = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../../db/client.js", () => ({ db: dbMock }));
+vi.mock("../../db/client.js", () => ({ getDb: () => dbMock }));
 
 let app: Awaited<typeof import("../../app.js")>["app"];
 

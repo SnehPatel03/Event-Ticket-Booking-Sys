@@ -1,11 +1,11 @@
 import bcrypt from "bcryptjs";
 
 import { validateAdminEnv } from "../src/config/env.js";
-import { db } from "../src/db/client.js";
+import { getDb } from "../src/db/client.js";
 
 const env = validateAdminEnv(process.env);
 
-await db.user.upsert({
+await getDb().user.upsert({
   where: { email: env.ADMIN_EMAIL },
   update: {
     passwordHash: await bcrypt.hash(env.ADMIN_PASSWORD, 12),
@@ -18,4 +18,4 @@ await db.user.upsert({
   },
 });
 
-await db.$disconnect();
+await getDb().$disconnect();
