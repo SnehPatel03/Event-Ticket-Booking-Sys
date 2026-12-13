@@ -25,6 +25,7 @@ vi.mock("../../db/client.js", () => ({ getDb: () => dbMock }));
 
 let app: Awaited<typeof import("../../app.js")>["app"];
 let userToken: string;
+const eventId = "550e8400-e29b-41d4-a716-446655440000";
 
 beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", "postgresql://user:password@host/database");
@@ -54,7 +55,7 @@ describe("POST /api/events/:id/book", () => {
     "rejects invalid tickets value %s without changing seats",
     async (tickets) => {
       const response = await request(app)
-        .post("/api/events/event-id/book")
+        .post(`/api/events/${eventId}/book`)
         .set(auth())
         .send({ tickets });
 
@@ -65,11 +66,17 @@ describe("POST /api/events/:id/book", () => {
   );
 
   it("rejects tickets above seatsAvailable without changing seats", async () => {
+    dbMock.event.findUnique.mockResolvedValue({
+      id: eventId,
+      dateTime: new Date("2030-01-01T10:00:00Z"),
+      seatsAvailable: 2,
+      price: 25,
+    });
     dbMock.$transaction.mockImplementation(async (callback) =>
       callback({
         event: {
           findUnique: vi.fn().mockResolvedValue({
-            id: "event-id",
+            id: eventId,
             dateTime: new Date("2030-01-01T10:00:00Z"),
             seatsAvailable: 2,
             price: 25,
@@ -81,7 +88,7 @@ describe("POST /api/events/:id/book", () => {
     );
 
     const response = await request(app)
-      .post("/api/events/event-id/book")
+      .post(`/api/events/${eventId}/book`)
       .set(auth())
       .send({ tickets: 3 });
 
@@ -91,10 +98,16 @@ describe("POST /api/events/:id/book", () => {
   });
 
   it("stores a price snapshot and booking metadata", async () => {
+    dbMock.event.findUnique.mockResolvedValue({
+      id: eventId,
+      dateTime: new Date("2030-01-01T10:00:00Z"),
+      seatsAvailable: 10,
+      price: 25,
+    });
     const create = vi.fn().mockResolvedValue({
       id: "booking-id",
       userId: "user-id",
-      eventId: "event-id",
+      eventId,
       tickets: 2,
       totalPrice: 50,
       bookedAt: new Date("2030-01-01T09:00:00Z"),
@@ -104,7 +117,7 @@ describe("POST /api/events/:id/book", () => {
       callback({
         event: {
           findUnique: vi.fn().mockResolvedValue({
-            id: "event-id",
+            id: eventId,
             dateTime: new Date("2030-01-01T10:00:00Z"),
             seatsAvailable: 10,
             price: 25,
@@ -116,7 +129,7 @@ describe("POST /api/events/:id/book", () => {
     );
 
     const response = await request(app)
-      .post("/api/events/event-id/book")
+      .post(`/api/events/${eventId}/book`)
       .set(auth())
       .send({ tickets: 2 });
 
@@ -124,12 +137,12 @@ describe("POST /api/events/:id/book", () => {
     expect(create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         userId: "user-id",
-        eventId: "event-id",
+        eventId,
         tickets: 2,
-        totalPrice: 50,
         status: "confirmed",
       }),
     });
+    expect(create.mock.calls[0][0].data.totalPrice.toString()).toBe("50");
     expect(response.body.booking.totalPrice).toBe(50);
   });
 
@@ -137,7 +150,7 @@ describe("POST /api/events/:id/book", () => {
     const { createBookingsService } = await import("./bookings.service.js");
     const repository = {
       findEventForBooking: vi.fn().mockResolvedValue({
-        id: "event-id",
+        id: eventId,
         dateTime: new Date("2030-01-01T10:00:00Z"),
         seatsAvailable: 10,
         price: 25,
@@ -153,7 +166,7 @@ describe("POST /api/events/:id/book", () => {
     );
 
     await expect(
-      service.bookTickets("user-id", "event-id", 1),
+      service.bookTickets("user-id", eventId, 1),
     ).rejects.toMatchObject({
       statusCode: 409,
       code: "EVENT_ALREADY_STARTED",
@@ -175,7 +188,7 @@ describe("POST /api/events/:id/book", () => {
       callback({
         event: {
           findUnique: vi.fn().mockResolvedValue({
-            id: "event-id",
+            id: eventId,
             dateTime: new Date("2030-01-01T10:00:00Z"),
             seatsAvailable: 1,
             price: 25,
@@ -187,8 +200,8 @@ describe("POST /api/events/:id/book", () => {
     );
 
     const results = await Promise.allSettled([
-      bookTicketsRepository("user-1", "event-id", 1, new Date("2030-01-01T09:00:00Z")),
-      bookTicketsRepository("user-2", "event-id", 1, new Date("2030-01-01T09:00:00Z")),
+      bookTicketsRepository("user-1", eventId, 1, new Date("2030-01-01T09:00:00Z")),
+      bookTicketsRepository("user-2", eventId, 1, new Date("2030-01-01T09:00:00Z")),
     ]);
 
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
@@ -201,13 +214,13 @@ describe("GET /api/bookings/me", () => {
     dbMock.booking.findMany.mockResolvedValue([
       {
         id: "booking-id",
-        eventId: "event-id",
+        eventId,
         tickets: 2,
         totalPrice: 50,
         bookedAt: new Date("2030-01-01T09:00:00Z"),
         status: "confirmed",
         event: {
-          id: "event-id",
+          id: eventId,
           code: "EVT-ABC123",
           title: "Concert",
           dateTime: new Date("2030-01-01T10:00:00Z"),
@@ -241,7 +254,7 @@ describe("POST /api/bookings/:id/cancel", () => {
       findBookingForCancellation: vi.fn().mockResolvedValue({
         id: "booking-id",
         userId: "other-user",
-        eventId: "event-id",
+        eventId,
         tickets: 2,
         status: "confirmed",
         event: {
@@ -273,7 +286,7 @@ describe("POST /api/bookings/:id/cancel", () => {
       findBookingForCancellation: vi.fn().mockResolvedValue({
         id: "booking-id",
         userId: "user-id",
-        eventId: "event-id",
+        eventId,
         tickets: 2,
         status: "confirmed",
         event: {
@@ -304,7 +317,7 @@ describe("POST /api/bookings/:id/cancel", () => {
       findBookingForCancellation: vi.fn().mockResolvedValue({
         id: "booking-id",
         userId: "user-id",
-        eventId: "event-id",
+        eventId,
         tickets: 2,
         status: "cancelled",
         event: {
@@ -330,14 +343,18 @@ describe("POST /api/bookings/:id/cancel", () => {
     const { cancelBookingRepository } = await import("./bookings.repository.js");
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const eventUpdate = vi.fn().mockResolvedValue({});
+    const findUnique = vi.fn().mockResolvedValue({
+      id: "booking-id",
+      status: "cancelled",
+    });
     dbMock.$transaction.mockImplementation(async (callback) =>
       callback({
-        booking: { updateMany },
+        booking: { updateMany, findUnique },
         event: { update: eventUpdate },
       }),
     );
 
-    await cancelBookingRepository("booking-id", "event-id", 2);
+    await cancelBookingRepository("booking-id", eventId, 2);
 
     expect(updateMany).toHaveBeenCalledWith({
       where: {
@@ -347,7 +364,7 @@ describe("POST /api/bookings/:id/cancel", () => {
       data: { status: "cancelled" },
     });
     expect(eventUpdate).toHaveBeenCalledWith({
-      where: { id: "event-id" },
+      where: { id: eventId },
       data: { seatsAvailable: { increment: 2 } },
     });
   });

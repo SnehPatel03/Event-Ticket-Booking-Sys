@@ -9,10 +9,9 @@ export interface EventInput {
   description?: string;
   venue: string;
   category: string;
-  startsAt: Date;
-  endsAt: Date;
+  dateTime: Date;
   price: number;
-  availableSeats: number;
+  seatsAvailable: number;
 }
 
 export interface EventUpdate {
@@ -20,10 +19,9 @@ export interface EventUpdate {
   description?: string;
   venue?: string;
   category?: string;
-  startsAt?: Date;
-  endsAt?: Date;
+  dateTime?: Date;
   price?: number;
-  availableSeats?: number;
+  seatsAvailable?: number;
 }
 
 export interface EventSearch {
@@ -42,14 +40,14 @@ export async function createEvent(input: EventInput) {
 
 export async function findUpcomingEvents(now: Date) {
   return getDb().event.findMany({
-    where: { startsAt: { gte: now } },
-    orderBy: { startsAt: "asc" },
+    where: { dateTime: { gte: now } },
+    orderBy: { dateTime: "asc" },
   });
 }
 
 export async function searchEvents(filters: EventSearch, now: Date) {
   const where: Prisma.EventWhereInput = {
-    startsAt: {
+    dateTime: {
       gte: filters.from ? new Date(filters.from) : now,
       lte: filters.to ? new Date(filters.to) : undefined,
     },
@@ -72,14 +70,14 @@ export async function searchEvents(filters: EventSearch, now: Date) {
 
   return getDb().event.findMany({
     where,
-    orderBy: { startsAt: "asc" },
+    orderBy: { dateTime: "asc" },
   });
 }
 
-export async function updateEvent(code: string, input: EventUpdate) {
+export async function updateEvent(id: string, input: EventUpdate) {
   try {
     return await getDb().event.update({
-      where: { code },
+      where: { id },
       data: input,
     });
   } catch (error) {
@@ -93,9 +91,9 @@ export async function updateEvent(code: string, input: EventUpdate) {
   }
 }
 
-export async function deleteEvent(code: string) {
+export async function deleteEvent(id: string) {
   try {
-    await getDb().event.delete({ where: { code } });
+    await getDb().event.delete({ where: { id } });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -107,11 +105,11 @@ export async function deleteEvent(code: string) {
   }
 }
 
-export async function addEventSeats(code: string, seats: number) {
+export async function addEventSeats(id: string, seats: number) {
   try {
     return await getDb().event.update({
-      where: { code },
-      data: { availableSeats: { increment: seats } },
+      where: { id },
+      data: { seatsAvailable: { increment: seats } },
     });
   } catch (error) {
     if (
@@ -124,62 +122,3 @@ export async function addEventSeats(code: string, seats: number) {
   }
 }
 
-export async function bookEvent(
-  eventCode: string,
-  userId: string,
-  tickets: number,
-  now: Date,
-) {
-  return getDb().$transaction(async (transaction) => {
-    const event = await transaction.event.findUnique({
-      where: { code: eventCode },
-      select: {
-        code: true,
-        startsAt: true,
-        availableSeats: true,
-      },
-    });
-    if (!event) {
-      throw createAppError(404, "Event not found", "EVENT_NOT_FOUND");
-    }
-    if (event.startsAt <= now) {
-      throw createAppError(
-        409,
-        "Event has already started",
-        "EVENT_ALREADY_STARTED",
-      );
-    }
-    if (event.availableSeats < tickets) {
-      throw createAppError(
-        409,
-        "Not enough seats available",
-        "NOT_ENOUGH_SEATS",
-      );
-    }
-
-    const updated = await transaction.event.updateMany({
-      where: {
-        code: eventCode,
-        startsAt: { gt: now },
-        availableSeats: { gte: tickets },
-      },
-      data: { availableSeats: { decrement: tickets } },
-    });
-    if (updated.count !== 1) {
-      throw createAppError(
-        409,
-        "Event seats changed; please retry",
-        "SEATS_CHANGED",
-      );
-    }
-
-    return transaction.booking.create({
-      data: {
-        userId,
-        eventCode,
-        quantity: tickets,
-        status: "confirmed",
-      },
-    });
-  });
-}

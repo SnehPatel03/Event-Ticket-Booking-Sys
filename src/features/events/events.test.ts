@@ -69,10 +69,9 @@ describe("protected event endpoints", () => {
       description: null,
       venue: "Arena",
       category: "music",
-      startsAt: new Date("2030-01-01T10:00:00Z"),
-      endsAt: new Date("2030-01-01T12:00:00Z"),
+      dateTime: new Date("2030-01-01T10:00:00Z"),
       price: 25,
-      availableSeats: 100,
+      seatsAvailable: 100,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -84,10 +83,9 @@ describe("protected event endpoints", () => {
         title: "Concert",
         venue: "Arena",
         category: "music",
-        startsAt: "2030-01-01T10:00:00Z",
-        endsAt: "2030-01-01T12:00:00Z",
+        dateTime: "2030-01-01T10:00:00Z",
         price: 25,
-        availableSeats: 100,
+        seatsAvailable: 100,
       });
 
     expect(response.status).toBe(201);
@@ -103,10 +101,9 @@ describe("protected event endpoints", () => {
         title: "Concert",
         venue: "Arena",
         category: "music",
-        startsAt: "2030-01-01T10:00:00Z",
-        endsAt: "2030-01-01T12:00:00Z",
+        dateTime: "2030-01-01T10:00:00Z",
         price: 25,
-        availableSeats: 100,
+        seatsAvailable: 100,
       });
 
     expect(response.status).toBe(403);
@@ -151,10 +148,9 @@ describe("protected event endpoints", () => {
       description: null,
       venue: "Arena",
       category: "music",
-      startsAt: new Date("2030-01-01T10:00:00Z"),
-      endsAt: new Date("2030-01-01T12:00:00Z"),
+      dateTime: new Date("2030-01-01T10:00:00Z"),
       price: 30,
-      availableSeats: 100,
+      seatsAvailable: 100,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -172,45 +168,11 @@ describe("protected event endpoints", () => {
     expect(update.body.event.title).toBe("Updated");
     expect(removal.status).toBe(204);
   });
-});
-
-describe("protected booking endpoints", () => {
-  it("books tickets and decreases available seats", async () => {
-    const tx = {
-      event: {
-        findUnique: vi.fn().mockResolvedValue({
-          code: "EVT-ABC123",
-          startsAt: new Date("2030-01-01T10:00:00Z"),
-          availableSeats: 100,
-        }),
-        updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-      },
-      booking: {
-        create: vi.fn().mockResolvedValue({
-          id: "booking-id",
-          userId: "user-id",
-          eventCode: "EVT-ABC123",
-          quantity: 2,
-          status: "confirmed",
-        }),
-      },
-    };
-    dbMock.$transaction.mockImplementation(async (callback) => callback(tx));
-
-    const response = await request(app)
-      .post("/api/events/EVT-ABC123/book")
-      .set(auth(userToken))
-      .send({ tickets: 2 });
-
-    expect(response.status).toBe(201);
-    expect(response.body.booking.quantity).toBe(2);
-    expect(tx.event.updateMany).toHaveBeenCalled();
-  });
 
   it("adds seats as admin", async () => {
     dbMock.event.update.mockResolvedValue({
       code: "EVT-ABC123",
-      availableSeats: 150,
+      seatsAvailable: 150,
     });
 
     const response = await request(app)
@@ -219,47 +181,6 @@ describe("protected booking endpoints", () => {
       .send({ seats: 50 });
 
     expect(response.status).toBe(200);
-    expect(response.body.event.availableSeats).toBe(150);
-  });
-
-  it("returns the logged-in user's bookings", async () => {
-    dbMock.booking.findMany.mockResolvedValue([]);
-
-    const response = await request(app)
-      .get("/api/bookings/me")
-      .set(auth(userToken));
-
-    expect(response.status).toBe(200);
-    expect(response.body.bookings).toEqual([]);
-  });
-
-  it("cancels a booking and restores seats", async () => {
-    const tx = {
-      booking: {
-        findUnique: vi.fn().mockResolvedValue({
-          id: "booking-id",
-          userId: "user-id",
-          eventCode: "EVT-ABC123",
-          quantity: 2,
-          status: "confirmed",
-        }),
-        update: vi.fn().mockResolvedValue({
-          id: "booking-id",
-          status: "cancelled",
-        }),
-      },
-      event: {
-        update: vi.fn().mockResolvedValue({}),
-      },
-    };
-    dbMock.$transaction.mockImplementation(async (callback) => callback(tx));
-
-    const response = await request(app)
-      .post("/api/bookings/booking-id/cancel")
-      .set(auth(userToken));
-
-    expect(response.status).toBe(200);
-    expect(response.body.booking.status).toBe("cancelled");
-    expect(tx.event.update).toHaveBeenCalled();
+    expect(response.body.event.seatsAvailable).toBe(150);
   });
 });

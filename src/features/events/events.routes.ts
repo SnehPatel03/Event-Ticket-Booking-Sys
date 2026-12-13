@@ -9,7 +9,6 @@ import { validate } from "../../shared/middleware/validate.js";
 
 import {
   addSeatsController,
-  bookEventController,
   createEventController,
   deleteEventController,
   listEventsController,
@@ -18,14 +17,12 @@ import {
 } from "./events.controller.js";
 import {
   addSeatsSchema,
-  bookTicketsSchema,
   createEventSchema,
   searchEventsSchema,
   updateEventSchema,
 } from "./events.schemas.js";
 import {
   addEventSeatsService,
-  bookEventService,
   createEventService,
   deleteEventService,
   listUpcomingEvents,
@@ -42,8 +39,6 @@ const eventService = {
   update: updateEventService,
   delete: deleteEventService,
   addSeats: addEventSeatsService,
-  book: (code: string, userId: string, tickets: number) =>
-    bookEventService(code, userId, tickets, clock),
 };
 
 const handleCreate = createEventController(eventService);
@@ -52,7 +47,6 @@ const handleSearch = searchEventsController(eventService);
 const handleUpdate = updateEventController(eventService);
 const handleDelete = deleteEventController(eventService);
 const handleAddSeats = addSeatsController(eventService);
-const handleBook = bookEventController(eventService);
 
 export const eventsRouter = Router();
 
@@ -79,11 +73,6 @@ eventsRouter.delete(
   "/:id",
   requireRole("admin"),
   handleDelete,
-);
-eventsRouter.post(
-  "/:id/book",
-  validate(bookTicketsSchema),
-  handleBook,
 );
 eventsRouter.post(
   "/:id/add-seats",

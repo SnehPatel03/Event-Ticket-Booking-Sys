@@ -4,7 +4,6 @@ import type { Clock } from "../../shared/clock.js";
 
 import {
   addEventSeats,
-  bookEvent,
   createEvent,
   deleteEvent,
   findUpcomingEvents,
@@ -38,25 +37,16 @@ export async function searchEventsService(
 }
 
 export async function updateEventService(
-  code: string,
+  id: string,
   input: EventUpdate,
 ) {
-  return updateEvent(code, input);
+  return updateEvent(id, input);
 }
 
-export async function deleteEventService(code: string) {
-  await deleteEvent(code);
+export async function deleteEventService(id: string) {
+  await deleteEvent(id);
 }
 
-export async function addEventSeatsService(code: string, seats: number) {
-  return addEventSeats(code, seats);
-}
-
-export async function bookEventService(
-  code: string,
-  userId: string,
-  tickets: number,
-  clock: Clock,
-) {
-  return bookEvent(code, userId, tickets, clock.now());
+export async function addEventSeatsService(id: string, seats: number) {
+  return addEventSeats(id, seats);
 }

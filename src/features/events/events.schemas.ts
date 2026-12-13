@@ -8,24 +8,22 @@ export const createEventSchema = z
     description: z.string().trim().max(5000).optional(),
     venue: z.string().trim().min(1).max(255),
     category: z.string().trim().min(1).max(100),
-    startsAt: dateSchema,
-    endsAt: dateSchema,
+    dateTime: dateSchema,
     price: z.number().nonnegative(),
-    availableSeats: z.number().int().positive(),
+    seatsAvailable: z.number().int().positive(),
   })
   .superRefine((event, context) => {
-    if (new Date(event.endsAt) <= new Date(event.startsAt)) {
+    if (new Date(event.dateTime) <= new Date()) {
       context.addIssue({
         code: "custom",
-        message: "endsAt must be after startsAt",
-        path: ["endsAt"],
+        message: "dateTime must be in the future",
+        path: ["dateTime"],
       });
     }
   })
   .transform((event) => ({
     ...event,
-    startsAt: new Date(event.startsAt),
-    endsAt: new Date(event.endsAt),
+    dateTime: new Date(event.dateTime),
   }));
 
 export const updateEventSchema = z
@@ -34,18 +32,16 @@ export const updateEventSchema = z
     description: z.string().trim().max(5000).optional(),
     venue: z.string().trim().min(1).max(255).optional(),
     category: z.string().trim().min(1).max(100).optional(),
-    startsAt: dateSchema.optional(),
-    endsAt: dateSchema.optional(),
+    dateTime: dateSchema.optional(),
     price: z.number().nonnegative().optional(),
-    availableSeats: z.number().int().nonnegative().optional(),
+    seatsAvailable: z.number().int().nonnegative().optional(),
   })
   .refine((event) => Object.keys(event).length > 0, {
     message: "At least one field is required",
   })
   .transform((event) => ({
     ...event,
-    startsAt: event.startsAt ? new Date(event.startsAt) : undefined,
-    endsAt: event.endsAt ? new Date(event.endsAt) : undefined,
+    dateTime: event.dateTime ? new Date(event.dateTime) : undefined,
   }));
 
 export const searchEventsSchema = z.object({

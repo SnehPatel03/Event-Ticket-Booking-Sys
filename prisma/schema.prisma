@@ -9,7 +9,6 @@ datasource db {
 }
 
 enum BookingStatus {
-  pending
   confirmed
   cancelled
 
@@ -36,15 +35,15 @@ model User {
 }
 
 model Event {
-  code           String    @id @db.VarChar(32)
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code           String    @unique @db.VarChar(32)
   title          String    @db.VarChar(255)
   description    String?   @db.Text
   venue          String    @db.VarChar(255)
   category       String    @db.VarChar(100)
-  startsAt       DateTime  @map("starts_at") @db.Timestamptz(6)
-  endsAt         DateTime  @map("ends_at") @db.Timestamptz(6)
+  dateTime       DateTime  @map("date_time") @db.Timestamptz(6)
   price          Decimal   @db.Decimal(10, 2)
-  availableSeats Int       @map("available_seats") @db.Integer
+  seatsAvailable Int       @map("seats_available") @db.Integer
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   bookings       Booking[]
@@ -53,15 +52,17 @@ model Event {
 }
 
 model Booking {
-  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId    String        @map("user_id") @db.Uuid
-  eventCode String        @map("event_code") @db.VarChar(32)
-  quantity  Int           @db.Integer
-  status    BookingStatus @default(pending)
-  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  event     Event         @relation(fields: [eventCode], references: [code], onDelete: Cascade)
+  id         String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String        @map("user_id") @db.Uuid
+  eventId    String        @map("event_id") @db.Uuid
+  tickets    Int           @db.Integer
+  totalPrice Decimal       @map("total_price") @db.Decimal(10, 2)
+  bookedAt   DateTime      @default(now()) @map("booked_at") @db.Timestamptz(6)
+  status     BookingStatus @default(confirmed)
+  createdAt  DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event      Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
   @@map("bookings")
 }

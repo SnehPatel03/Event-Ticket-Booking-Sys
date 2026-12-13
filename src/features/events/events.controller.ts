@@ -1,6 +1,5 @@
 import type { RequestHandler } from "express";
 
-import type { AuthenticatedRequest } from "../../shared/middleware/authenticate.js";
 import { getPathParam } from "../../shared/http.js";
 
 import type {
@@ -16,7 +15,6 @@ interface EventService {
   update(code: string, input: EventUpdate): Promise<unknown>;
   delete(code: string): Promise<void>;
   addSeats(code: string, seats: number): Promise<unknown>;
-  book(code: string, userId: string, tickets: number): Promise<unknown>;
 }
 
 export function createEventController(service: EventService): RequestHandler {
@@ -67,14 +65,3 @@ export function addSeatsController(service: EventService): RequestHandler {
   };
 }
 
-export function bookEventController(service: EventService): RequestHandler {
-  return async (request, response) => {
-    const user = (request as AuthenticatedRequest).user;
-    const booking = await service.book(
-      getPathParam(request.params.id),
-      user.id,
-      request.body.tickets,
-    );
-    response.status(201).json({ booking });
-  };
-}
