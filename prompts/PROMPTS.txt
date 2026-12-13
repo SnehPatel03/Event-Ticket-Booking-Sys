@@ -1,0 +1,143 @@
+{
+  "project": "VenuX - 3D event ticket booking (TDD)",
+  "how_to_use": "Paste 'rules' once at the start of the chat. Then send each prompt in order, one at a time, and reply 'continue' after each step.",
+  "rules": "Rules for this whole project:\n- Strict TDD: write the failing test first and show it failing (Red), then the minimum code (Green), then refactor. One step at a time, then wait for my 'continue'.\n- Commit with my configured git identity. Never pass -c user.name or -c user.email.\n- Every commit you helped with ends with two blank lines, then: Co-authored-by: GitHub Copilot <223556219+Copilot@users.noreply.github.com>\n- After each step show the test output, the changed files and a conventional commit message (test:, feat:, refactor:).\n- Do not add features I did not ask for. Ask me if something is unclear.",
+  "prompts": [
+    {
+      "id": 1,
+      "title": "Backend setup",
+      "prompt": "Build the VenuX backend: Bun, TypeScript, Express, Prisma on Neon Postgres, JWT + bcrypt, Zod, Socket.IO, tests with Vitest or bun test + Supertest. One folder per feature (routes, controller, service, repository, schemas). Do only: env validation (DATABASE_URL, JWT_SECRET), an injectable Clock, AppError classes, errorHandler with the shape { error: { code, message, details } }, validate(schema, source), authenticate, requireRole(role), and GET /health. Tests first."
+    },
+    {
+      "id": 2,
+      "title": "Auth",
+      "prompt": "Auth, test first. POST /api/auth/register and POST /api/auth/login (validate + rate limiter), GET /api/auth/me (authenticate). Register always creates role user and returns 201 { user, token }; a duplicate email gives 409. Login gives the same 401 message for a wrong email and a wrong password. Admins only come from a seed script using ADMIN_EMAIL and ADMIN_PASSWORD. Never return or log password hashes or tokens."
+    },
+    {
+      "id": 3,
+      "title": "Kata contract tests (frozen endpoints)",
+      "prompt": "Write tests/integration/kata-contract.test.ts first and show it failing. These routes and rules are frozen and must never break:\nPOST /api/events (admin), GET /api/events, GET /api/events/search (name, venue, category, dateFrom, dateTo, minPrice, maxPrice), PUT /api/events/:id (admin), DELETE /api/events/:id (admin), POST /api/events/:id/book { tickets }, POST /api/events/:id/add-seats { seats } (admin), GET /api/bookings/me, POST /api/bookings/:id/cancel.\nRules: eventCode is unique on create and update (409); tickets is an integer >= 1 and <= seats available; past events cannot be booked; a booking stores user, event, tickets, totalPrice (price at booking time x tickets), bookedAt and status; cancel only by the owner, only before the event starts, never twice, and the seats go back. Events keep the flat fields id, eventCode, name, venue, category, dateTime, ticketPrice, seatsAvailable. Errors use { error: { code, message, details } } with 400, 401, 403, 404, 409 and 422 (business rules)."
+    },
+    {
+      "id": 4,
+      "title": "Make the contract pass",
+      "prompt": "Make the kata contract tests pass one slice at a time: error shape, plain kata event body, event code uniqueness, search parameter names, booking rules. The seat update must be one atomic statement inside a transaction (UPDATE ... WHERE available >= n AND starts_at > now()), with a Promise.all test where two users take the last seats. DELETE archives an event that has bookings and hard-deletes one that has none. Then refactor with all tests green."
+    },
+    {
+      "id": 5,
+      "title": "Venues, layouts, sections, seats",
+      "prompt": "Layer 2, test first, in separate modules that must not change the kata routes. Venue -> VenueLayout -> Section -> PhysicalSeat. GET routes use authenticate; write routes use authenticate + requireRole('admin') + validate. Build: venues (list, get, create, update), GET and POST /api/venues/:venueId/layouts, GET and POST /api/layouts/:layoutId/sections (name, order, cameraPosition, cameraTarget), GET and POST /api/sections/:sectionId/seats (bulk array with createMany; reject a duplicate row and number)."
+    },
+    {
+      "id": 6,
+      "title": "Event detail, event seats, inventory",
+      "prompt": "GET /api/events/:eventId returns the flat kata fields plus venueDetails, layout, sections with camera data, and the price range. GET /api/events/:eventId/seats?sectionId= returns seat availability for one section only (never the whole venue). POST /api/events/:eventId/seat-inventory (admin) builds EventSeat rows from the layout with one bulk INSERT ... SELECT and a price per section. PATCH /api/events/:eventId/seat-pricing (admin) changes the price of AVAILABLE seats only. add-seats works on GENERAL_ADMISSION events only and returns 422 on ASSIGNED ones."
+    },
+    {
+      "id": 7,
+      "title": "Holds, assigned booking, cancel",
+      "prompt": "Assigned seating, test first. POST /api/events/:eventId/holds { eventSeatIds } holds seats for 5 minutes, max 6 seats, in one atomic UPDATE (status AVAILABLE, or HELD with an expired hold); if the affected count differs from the number requested, roll back and return 409. DELETE /api/events/:eventId/holds releases only my holds. GET /api/events/:eventId/holds/me returns my active holds with expiresAt. POST /api/events/:eventId/book accepts { tickets } or { eventSeatIds }: for seats they must be mine and not expired; in one transaction create the booking and booking seats with price snapshots, set the seats to SOLD and update the counter. Cancel returns seats to AVAILABLE in one transaction, and a cancelled seat can be booked again. Add concurrency tests with Promise.all."
+    },
+    {
+      "id": 8,
+      "title": "Sockets and wrap-up",
+      "prompt": "Add Socket.IO authenticated with the JWT. Clients join the room event:{eventId}. After each database commit emit seat:held, seat:released, seat:sold and event:availability-updated. The database stays the source of truth. Then add helmet, CORS, rate limiting, request logging, .env.example, npm scripts and a coverage report. Help me write the README sections (setup, Neon pooled vs direct URL, API table, test report) and leave the 'My AI Usage' section for me to write."
+    },
+    {
+      "id": 9,
+      "title": "Frontend setup, auth and events list",
+      "prompt": "Frontend in Client/: React + TypeScript + Vite, Tailwind, React Router, TanStack Query, Zustand, react-hook-form + zod, three + @react-three/fiber + drei, GSAP, React Bits, socket.io-client. MAX_TICKETS_PER_BOOKING = 6 and HOLD_MINUTES = 5 live only in src/lib/constants.ts. The api layer works against mocks first (VITE_USE_MOCKS=true) with the same shapes as the real API. Do: setup and design tokens; /login and /register; ProtectedRoute and AdminRoute (admins reach /admin; logged-out users go to /login and come back); a responsive navbar; and the events page with debounced search, category chips, venue, date and price filters synced to the URL, event cards with a seats-left meter, pagination, and loading, empty and error states."
+    },
+    {
+      "id": 10,
+      "title": "Event page and 3D venues",
+      "prompt": "Event page /events/:eventId with a framed 3D venue preview that matches venueType (STADIUM, AUDITORIUM, THEATRE), plus details, price tiers and a Book button that is disabled when sold out or started. Build procedural scenes from sections[] (deterministic, no randomness): an oval arena for the stadium that does not look like a football pitch, an auditorium with raked rows and a stage, and a theatre with a proscenium, balcony and boxes. Section meshes have idle, hover, selected and sold-out states. Use instancing, dispose resources on unmount, and a Fallback2D seat map when WebGL is missing."
+    },
+    {
+      "id": 11,
+      "title": "Camera, seats and booking wizard",
+      "prompt": "Three camera levels (OVERVIEW, SECTION, SEAT) with a Zustand store and GSAP flights (interruptible, Escape goes back, reduced motion jumps). Seats of the opened section render as one InstancedMesh and are fetched per section only. Clicking toggles a seat; at the limit show a shake and the message 'You can select up to 6 seats per booking.' Seat view in first person. Bottom selection bar with section, row, seat, chips, total and an amber button. Booking wizard: details and quantity (stepper capped at min(6, available)), seats, review with the server hold countdown (uses expiresAt), confirm. Handle 409 (seat taken: back to seats), 422 and 401. Live seat updates through Socket.IO patch only the affected seats."
+    },
+    {
+      "id": 12,
+      "title": "Confirmation, My Bookings, Admin",
+      "prompt": "Confirmation page with an animated check mark and a ticket (perforated edge, QR code of the booking reference, CONFIRMED stamp, download, add to calendar). My Bookings with tabs, a ticket modal, and a Cancel button only when canCancel is true. Admin at /admin: events table (create, edit, publish, archive or delete showing the server's message), an add-seats panel for general admission events only, and a bookings list."
+    },
+    {
+      "id": 13,
+      "title": "Neo-brutalism redesign",
+      "prompt": "Convert the whole frontend to a minimal neo-brutalism style: 3px black borders, hard offset shadows with no blur, flat bright colours on cream, Space Grotesk and Space Mono, buttons that press down, one primary yellow button per view. Put tokens in Tailwind theme variables and shared components in src/components/ui, using React Bits lightly plus Radix or neobrutalism-style components, lucide icons and sonner. Do not change any 3D logic, API calls, the 6 ticket limit or existing tests; only restyle the HTML around the canvas. Order: tokens and ui components, navbar and auth, events pages, booking steps and overlays, ticket, my bookings, admin."
+    },
+    {
+      "id": 14,
+      "title": "Colours, tooltips and event page fixes",
+      "prompt": "Fix the event page: a dark canvas background inside the thick-bordered frame with better lighting, small floodlights instead of big white blobs, remove the leftover dark ellipse, place the details card below the frame, and only the main action is yellow. Seat colours are defined once in lib/colors.ts and used everywhere: available mint, selected yellow, held by others pink, booked dark ink, my hold yellow with a pulse; always add a text label and an icon, not only colour. Build one reusable tooltip: a section tooltip (name, 'from price', tier colour, sold-out badge) and a seat tooltip (row, seat, price, status badge, the reason if it cannot be selected, and 'Limit reached: 6 of 6 seats'). The legend follows the camera level, and the selection bar shows a '3 of 6 seats' counter."
+    },
+    {
+      "id": 15,
+      "title": "Auditorium rebuild",
+      "prompt": "Rebuild only AuditoriumScene (same props, same section and seat data, no logic changes). A stage at the front with an upright LED screen, truss lights and speakers; a raked bowl of 14 to 18 rows on a gentle arc with aisles and step lights; walls with slat panels, ceiling lights, exit signs and a dark carpet floor; a camera overview from behind and above that shows the whole hall; small neo-brutalist section chips that never cover the stage. Use instancing for seats, slats and lights. Tests: deterministic layout, one block per section, no overlaps, rows inside the hall, and the scene mounts with 1, 3 and 5 sections."
+    },
+    {
+      "id": 16,
+      "title": "Landing page",
+      "prompt": "Create a single-screen landing page that never scrolls, in the neo-brutalist style. Headline 'Pick your seat in 3D.', one short line, a yellow 'See events' button for everyone, and a 'Create event' button only for admins (a small 'Admin sign in' link for everyone else, going to /login?redirect=/admin). On the right, a small interactive demo ticket where visitors click seats (free, yours, taken). The demo limit comes from a maxTickets prop, never a hardcoded number. Hide the demo on small or short screens, respect reduced motion, and size the page as 100dvh minus a --nav-h CSS variable."
+    },
+    {
+      "id": 17,
+      "title": "Admin venue setup: exact seats, capacity limit, section prices (frontend and mock)",
+      "prompt": "Make the admin 'create event' flow build exactly the venue the admin describes. Test first, show Red, then Green.\n\n1. Exact seat total: deriveSeatingPlan currently builds the 'closest buildable' number (1,800 requested gives 1,920). Share the seats out so sections differ by at most one seat; the back row of a section may be shorter and is centred with the same seat pitch. Add seatCount to the section geometry, and seatsBySection, requestedTotalSeats, maxSeats and overCapacity to the plan. layoutSectionSeats must create exactly seatCount seats with unique row and seat labels. Test many combinations of venue type, section count and total (for example stadium 16/1800, stadium 7/1001, stadium 40/9999, stadium 1/55, auditorium 3/320, theatre 8/700).\n2. Capacity: never silently build fewer seats. If the request is more than the sections can hold (16 sections hold at most 9,984), block the form and the mock API with a clear message that names the limit, for example '16 sections can hold at most 9,984 seats. Add sections or lower the total.'\n3. Section prices: add suggestSectionPrices(venueType, sectionCount, plan, basePrice) (lower tier and sections facing the stage cost more; upper tier costs less; never below half the base price). Use it in the mock API and in the real API. The admin form shows an editable price table with a breakdown per section (name, rows x seats, seat count, price) whose seat total equals the requested total. General admission keeps one flat price and the form says so.\n4. Keep the existing 3D logic working. Update stands only if a short back row looks wrong.\n5. Update the existing tests for the new behaviour (the 'close to requested' test becomes exact). All tests must pass."
+    },
+    {
+      "id": 18,
+      "title": "Admin venue setup: real API client, venue type, safe creation, section data",
+      "prompt": "Update Client/src/api/client.ts for the real backend, test first with a fake fetch server that records every call.\n\n1. Venue type: send venueType when creating the venue. When reading an event, trust venueDetails.venueType first, then the layout name 'VenuX Procedural <TYPE>', and only then the old guess from category and names (today a 'theatre' category event held in a stadium wrongly shows the theatre scene).\n2. Send one price per section to POST /api/events/:id/seat-inventory (admin-edited prices, otherwise suggestSectionPrices). General admission creates the areas but no seats and no seat inventory, and uses one flat price.\n3. Reject a seat total the sections cannot hold before calling the server.\n4. Upload seats in batches of 500 and create up to 4 sections at the same time. The total uploaded must equal the requested total exactly.\n5. Clean up on failure: if anything fails after the venue exists, call DELETE /api/events/:id (only if the event was created) and then DELETE /api/venues/:venueId, then rethrow the original error so messages like a duplicate event code still reach the form.\n6. Read each section's priceFrom, totalSeats and seatsAvailable from the event detail. Use them for the price tiers and to mark a section as sold out when seatsAvailable is 0.\nAll existing tests must pass."
+    },
+    {
+      "id": 19,
+      "title": "Admin venue setup: backend venue type, delete venue, section stats, request size",
+      "prompt": "Backend changes, test first with the existing mocked-database test style.\n\n1. Venue type: add enum VenueType (STADIUM, AUDITORIUM, THEATRE) and a venueType column on Venue (default STADIUM, mapped to venue_type) with a Prisma migration. Accept venueType in create and update venue (zod) and return it in venueDetails of the event detail.\n2. DELETE /api/venues/:venueId (authenticate + requireRole('admin')): returns 404 if the venue does not exist and 409 if any of its events has bookings; otherwise delete it (layouts, sections and seats are removed by cascade).\n3. Event detail: each section includes priceFrom (lowest event seat price in the section), totalSeats and seatsAvailable (AVAILABLE seats plus HELD seats whose hold has expired). Get these with one aggregate query grouped by section, and stop loading every event seat just to compute the price range; derive the range from that aggregate. For general admission events keep the current behaviour.\n4. express.json uses the default 100 kb limit, but a batch of 500 seats is about 105 kb and fails with 413. Raise the limit to 2mb and add a test that a 500-seat batch is accepted.\n5. The kata contract tests and all existing tests must still pass. After the migration I will run 'npx prisma migrate deploy' and 'npx prisma generate' myself."
+    },
+    {
+      "id": 20,
+      "title": "Admin session: analyse and add the venue-driven event workflow",
+      "prompt": "Analyse the uploaded Event Ticket Booking project (React/Vite client with a Node/Prisma backend) before making changes. In the admin panel, add or verify an event-creation workflow driven by venue configuration:\n- Venue type (stadium, auditorium, theatre).\n- Total seat capacity.\n- Number of sections, with per-section configuration.\n\nThe seating data entered by the admin must drive the customer-facing seat selection. Update the 3D venue model wherever needed so it renders the configured layout. Create `Client/.env` with `VITE_USE_MOCKS=true` and `VITE_API_URL=http://localhost:3000` so the app runs on demo data."
+    },
+    {
+      "id": 21,
+      "title": "Admin session: confirm the workflow",
+      "prompt": "Confirm that the admin can now create events according to the described venue setup. State the exact workflow and any known limitations."
+    },
+    {
+      "id": 22,
+      "title": "Admin session: commit and push",
+      "prompt": "Commit the changes as a single commit and push to my GitHub repository, authenticating with the provided personal access token."
+    },
+    {
+      "id": 23,
+      "title": "Admin session: push credential question",
+      "prompt": "I have already provided a credential. Why can't you use it to push?"
+    },
+    {
+      "id": 24,
+      "title": "Admin session: complete change set",
+      "prompt": "Provide a complete change set: every modified and newly created file, with its path relative to the project root, so I can apply it by hand."
+    },
+    {
+      "id": 25,
+      "title": "Admin session: list prompts",
+      "prompt": "List all the prompts I have used in this conversation."
+    },
+    {
+      "id": 26,
+      "title": "Admin session: professional prompt history",
+      "prompt": "Present the prompt history in a professional, technical format, in somewhat more detail."
+    },
+    {
+      "id": 27,
+      "title": "Admin session: prompts only",
+      "prompt": "Show only the prompts, without the outcomes."
+    }
+  ]
+}
+I have used multiple AI Agents like Claude , Copilot , CODEX and that kind of tools.

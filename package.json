@@ -1,6 +1,9 @@
 {
   "name": "ticket-booking-system",
   "private": true,
+  "engines": {
+    "node": ">=22.12.0 <25"
+  },
   "scripts": {
     "dev": "npm --prefix Server run dev",
     "dev:backend": "npm --prefix Server run dev",

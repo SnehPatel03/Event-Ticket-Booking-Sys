@@ -3,8 +3,8 @@ import bcrypt from "bcryptjs";
 import { validateAdminEnv } from "../src/config/env.js";
 import { getDb } from "../src/db/client.js";
 
-const DEMO_USER_EMAIL = process.env.DEMO_USER_EMAIL ?? "admin@venux.test";
-const DEMO_USER_PASSWORD = process.env.DEMO_USER_PASSWORD ?? "admin@123";
+const DEMO_USER_EMAIL = process.env.DEMO_USER_EMAIL ?? "demo.user@venux.test";
+const DEMO_USER_PASSWORD = process.env.DEMO_USER_PASSWORD ?? "VenuXUserDemo!2030";
 
 const STADIUM_NAME = "VenuX National Stadium";
 const LAYOUT_NAME = "VenuX Stadium Demo Layout";
@@ -40,6 +40,9 @@ function seatCoordinates(sectionOrder: number, tier: number, row: number, seat: 
 
 async function seedDemoAccountsAndStadium() {
   const db = getDb();
+  if (DEMO_USER_EMAIL.toLowerCase() === env.ADMIN_EMAIL.toLowerCase()) {
+    throw new Error("DEMO_USER_EMAIL must be different from ADMIN_EMAIL.");
+  }
   const userPasswordHash = await bcrypt.hash(DEMO_USER_PASSWORD, 12);
 
   await db.user.upsert({
