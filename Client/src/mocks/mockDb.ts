@@ -3,12 +3,15 @@ import { HOLD_MINUTES, MAX_TICKETS_PER_BOOKING } from "../lib/constants";
 import type { EventSection, EventSummary, VenueType } from "../features/events/types";
 import type { Booking, Hold, Seat } from "../features/booking/types";
 import {
-  autoSectionNames,
+  buildSectionsFromDrafts,
+  defaultSectionDrafts,
   deriveSeatingPlan,
+  validateSectionDrafts,
   layoutSectionSeats,
   layoutVenue,
   sectionCameraPlacement,
   type SectionArcGeometry,
+  type SectionDraft,
   type SeatingPlan,
 } from "../lib/venueGeometry";
 
@@ -69,7 +72,7 @@ function buildSections(
   const layout = layoutVenue(venueType, sections, plan);
   return sections.map((section) => {
     const geometry = layout.sections.get(section.id)!;
-    const camera = sectionCameraPlacement(geometry);
+    const camera = sectionCameraPlacement(geometry, venueType);
     const priced: EventSection = {
       ...section,
       cameraPosition: camera.position,
@@ -129,10 +132,19 @@ function makeEvent(seed: {
   priceFor?: (order: number, centerAngle: number) => number;
   modelUrl?: string | null;
   plan?: SeatingPlan;
+  prebuiltSections?: EventSection[];
 }): StoredEvent {
-  const sections = seed.sectionNames
-    ? buildSections(seed.id, seed.venue.venueType, seed.sectionNames, seed.priceFor ?? (() => seed.ticketPrice), seed.plan)
-    : [];
+  const sections = seed.prebuiltSections
+    ? (() => {
+        const layout = layoutVenue(seed.venue.venueType, seed.prebuiltSections);
+        return seed.prebuiltSections.map((section) => ({
+          section,
+          geometry: layout.sections.get(section.id)!,
+        }));
+      })()
+    : seed.sectionNames
+      ? buildSections(seed.id, seed.venue.venueType, seed.sectionNames, seed.priceFor ?? (() => seed.ticketPrice), seed.plan)
+      : [];
   const event: EventSummary = {
     id: seed.id,
     eventCode: seed.eventCode,
@@ -670,7 +682,7 @@ export const mockDb = {
     venue: { name: string; city: string; address: string; venueType: VenueType };
     sectionCount: number;
     totalSeats: number;
-    sectionNames?: string[];
+    sections?: SectionDraft[];
   }): Promise<EventSummary> => {
     if (!input.name.trim()) {
       throw createApiError(400, "VALIDATION_ERROR", "Event name is required.");
@@ -681,11 +693,27 @@ export const mockDb = {
     if (!Number.isFinite(Date.parse(input.dateTime))) {
       throw createApiError(400, "VALIDATION_ERROR", "A valid date and time is required.");
     }
-    if (input.sectionCount < 1 || input.sectionCount > 40) {
+    const drafts = input.sections?.length
+      ? input.sections
+      : (() => {
+          if (input.sectionCount < 1 || input.sectionCount > 40) {
+            throw createApiError(400, "VALIDATION_ERROR", "Sections must be between 1 and 40.");
+          }
+          if (input.totalSeats < input.sectionCount) {
+            throw createApiError(400, "VALIDATION_ERROR", "Total seats is too small for this many sections.");
+          }
+          return defaultSectionDrafts(input.venue.venueType, input.sectionCount, input.totalSeats, input.ticketPrice);
+        })();
+    if (drafts.length < 1 || drafts.length > 40) {
       throw createApiError(400, "VALIDATION_ERROR", "Sections must be between 1 and 40.");
     }
-    if (input.totalSeats < input.sectionCount * 2) {
-      throw createApiError(400, "VALIDATION_ERROR", "Total seats is too small for this many sections.");
+    if (drafts.length !== input.sectionCount) {
+      throw createApiError(400, "VALIDATION_ERROR", "Section setup count must match the number of sections.");
+    }
+    const issues = validateSectionDrafts(drafts);
+    if (issues.length > 0) {
+      const first = issues[0];
+      throw createApiError(400, "VALIDATION_ERROR", `Section ${first.index + 1} (${drafts[first.index].name || "unnamed"}): ${first.message}`);
     }
 
     const existingIds = [...events.keys()]
@@ -694,11 +722,12 @@ export const mockDb = {
     const nextId = (existingIds.length > 0 ? Math.max(...existingIds) : 0) + 1;
     const eventId = `event-${nextId}`;
 
-    const plan = deriveSeatingPlan(input.venue.venueType, input.sectionCount, input.totalSeats);
-    const names =
-      input.sectionNames && input.sectionNames.length === input.sectionCount
-        ? input.sectionNames
-        : autoSectionNames(input.venue.venueType, input.sectionCount, plan.sectionsByTier);
+    const prebuiltSections = buildSectionsFromDrafts(
+      input.venue.venueType,
+      drafts,
+      (index) => `${eventId}-sec-${index + 1}`,
+    );
+    const totalSeats = drafts.reduce((sum, draft) => sum + draft.seats, 0);
 
     const stored = makeEvent({
       id: eventId,
@@ -715,19 +744,13 @@ export const mockDb = {
       dateTime: input.dateTime,
       ticketPrice: input.ticketPrice,
       seatingMode: input.seatingMode,
-      sectionNames: names,
-      priceFor: (order, centerAngle) => {
-        const anglePremium = Math.round(Math.abs(Math.cos(centerAngle)) * input.ticketPrice * 0.35);
-        const tierPremium = order > (plan.sectionsByTier[0] ?? input.sectionCount) ? -Math.round(input.ticketPrice * 0.15) : Math.round(input.ticketPrice * 0.25);
-        return Math.max(Math.round(input.ticketPrice * 0.5), input.ticketPrice + anglePremium + tierPremium);
-      },
       modelUrl: null,
-      plan,
+      prebuiltSections,
     });
 
     events.set(eventId, stored);
     if (input.seatingMode === "GENERAL_ADMISSION") {
-      gaCounters.set(eventId, input.totalSeats);
+      gaCounters.set(eventId, totalSeats);
     }
     return delay(toPublicEvent(stored));
   },

@@ -6,8 +6,10 @@ export interface SectionInput {
   layoutId: string;
   name: string;
   order: number;
+  priceFrom?: number;
   cameraPosition?: Prisma.InputJsonValue;
   cameraTarget?: Prisma.InputJsonValue;
+  layoutSpec?: Prisma.InputJsonValue;
 }
 
 export async function findSections(layoutId: string) {

@@ -8,7 +8,7 @@ import { gsap, usePrefersReducedMotion } from "../lib/gsap";
 import type { EventSection, VenueType } from "../features/events/types";
 import type { Seat } from "../features/booking/types";
 import { useBookingViewStore } from "../store/useBookingViewStore";
-import { layoutVenue, sectionCameraPlacement } from "../lib/venueGeometry";
+import { layoutVenue, sectionCameraPlacement, venueScaleOf } from "../lib/venueGeometry";
 import { getControlsLimits, getOverviewCamera } from "./venueSceneRegistry";
 
 export interface CameraRigProps {
@@ -48,14 +48,15 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true,
     () => sections.find((s) => s.id === selectedSectionId) ?? null,
     [sections, selectedSectionId],
   );
+  const venueScale = useMemo(() => venueScaleOf(sections), [sections]);
 
   const view = useMemo<CameraView>(() => {
     if (level === "SEAT" && focusedSeat) {
       const look = focusedSeat.viewMetadata.lookAt;
       const eye = new THREE.Vector3(
-        focusedSeat.posX,
+        focusedSeat.posX * venueScale,
         focusedSeat.posY + focusedSeat.viewMetadata.eyeHeight,
-        focusedSeat.posZ,
+        focusedSeat.posZ * venueScale,
       );
       // Nudge forward slightly so we sit "in" the seat, not inside its mesh.
       const forward = new THREE.Vector3(look.x, look.y, look.z)
@@ -63,15 +64,15 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true,
         .normalize()
         .multiplyScalar(0.45);
       eye.add(forward);
-      return { position: eye, target: new THREE.Vector3(look.x, look.y, look.z) };
+      return { position: eye, target: new THREE.Vector3(look.x * venueScale, look.y, look.z * venueScale) };
     }
     if (level === "SECTION" && section) {
-      // In the stadium, frame the section from the field side so the camera
-      // looks at the seating face instead of approaching the back wall. The
-      // layout is the same deterministic layout used to draw the section.
-      if (venueType === "STADIUM") {
-        const geometry = layoutVenue(venueType, sections).sections.get(section.id);
-        if (geometry) {
+      // Rebuild the section camera from the same layout used to draw the seats.
+      // Saved camera coordinates can predate a layout change and put the view
+      // behind walls or curtains.
+      const geometry = layoutVenue(venueType, sections).sections.get(section.id);
+      if (geometry) {
+        if (venueType === "STADIUM") {
           const radialX = Math.sin(geometry.centerAngle);
           const radialZ = Math.cos(geometry.centerAngle);
           const targetRadius = geometry.radiusX + geometry.rows * geometry.rowDepth * 0.5;
@@ -85,25 +86,19 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true,
             geometry.radiusX - geometry.rows * geometry.rowDepth * 0.5 - 7,
           );
           const position = new THREE.Vector3(
-            radialX * cameraRadius,
+            radialX * cameraRadius * venueScale,
             target.y + 8,
-            radialZ * cameraRadius,
+            radialZ * cameraRadius * venueScale,
           );
+          target.x *= venueScale;
+          target.z *= venueScale;
           return { position, target };
         }
-      }
-      // Auditorium camera coordinates may come from older mock records. Use
-      // the current row layout so every section is viewed from inside the
-      // hall, behind its seats, looking forward toward the stage.
-      if (venueType === "AUDITORIUM") {
-        const geometry = layoutVenue(venueType, sections).sections.get(section.id);
-        if (geometry) {
-          const placement = sectionCameraPlacement(geometry);
-          return {
-            position: new THREE.Vector3(placement.position.x, placement.position.y, placement.position.z),
-            target: new THREE.Vector3(placement.target.x, placement.target.y, placement.target.z),
-          };
-        }
+        const placement = sectionCameraPlacement(geometry, venueType);
+        return {
+          position: new THREE.Vector3(placement.position.x * venueScale, placement.position.y, placement.position.z * venueScale),
+          target: new THREE.Vector3(placement.target.x * venueScale, placement.target.y, placement.target.z * venueScale),
+        };
       }
       return {
         position: new THREE.Vector3(
@@ -118,7 +113,7 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true,
         ),
       };
     }
-    const overview = getOverviewCamera(venueType);
+    const overview = getOverviewCamera(venueType, venueScale);
     const target = new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z);
     const position = new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z);
     position.sub(target).multiplyScalar(overviewScale).add(target);
@@ -126,7 +121,7 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true,
       position,
       target,
     };
-  }, [level, section, focusedSeat, venueType, overviewScale, sections]);
+  }, [level, section, focusedSeat, venueType, overviewScale, sections, venueScale]);
 
   // Seat-view look-around limits around the initial bearing.
   const seatLimits = useMemo(() => {
@@ -153,8 +148,8 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true,
     };
   }, [level, focusedSeat]);
 
-  const overviewLimits = getControlsLimits(venueType, "OVERVIEW");
-  const sectionLimits = getControlsLimits(venueType, "SECTION");
+  const overviewLimits = getControlsLimits(venueType, "OVERVIEW", venueScale);
+  const sectionLimits = getControlsLimits(venueType, "SECTION", venueScale);
 
   useEffect(() => {
     const controls = controlsRef.current;

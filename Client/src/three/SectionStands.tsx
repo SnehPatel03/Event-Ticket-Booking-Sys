@@ -12,6 +12,7 @@ export interface SectionStandsProps {
   soldOutSectionIds?: Set<string>;
   interactive: boolean;
   showLabels: boolean;
+  surfaceOpacity?: number;
   onSelectSection: (sectionId: string) => void;
 }
 
@@ -24,6 +25,7 @@ export function SectionStands({
   soldOutSectionIds = new Set<string>(),
   interactive,
   showLabels,
+  surfaceOpacity = 1,
   onSelectSection,
 }: SectionStandsProps) {
   const layout = useVenueLayout(sections, venueType);
@@ -52,12 +54,13 @@ export function SectionStands({
               state={state}
               interactive={interactive && mode === "picker"}
               showLabel={showLabels}
+              surfaceOpacity={surfaceOpacity}
               onSelect={onSelectSection}
               onHover={setHoveredSectionId}
             />
           );
         }),
-    [sections, layout, soldOutSectionIds, selectedSectionId, hoveredSectionId, interactive, mode, showLabels, onSelectSection],
+    [sections, layout, soldOutSectionIds, selectedSectionId, hoveredSectionId, interactive, mode, showLabels, surfaceOpacity, onSelectSection],
   );
 
   return <group>{meshes}</group>;

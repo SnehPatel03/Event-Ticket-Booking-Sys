@@ -34,6 +34,7 @@ export interface SectionMeshProps {
   state: SectionState;
   interactive: boolean;
   showLabel: boolean;
+  surfaceOpacity?: number;
   onSelect: (sectionId: string) => void;
   onHover: (sectionId: string | null) => void;
 }
@@ -44,6 +45,7 @@ export function SectionMesh({
   state,
   interactive,
   showLabel,
+  surfaceOpacity = 1,
   onSelect,
   onHover,
 }: SectionMeshProps) {
@@ -92,7 +94,10 @@ export function SectionMesh({
         ease: "power2.out",
       });
     }
-  }, [hovered, state, interactive, reducedMotion]);
+    material.opacity = surfaceOpacity;
+    material.transparent = surfaceOpacity < 1;
+    material.depthWrite = surfaceOpacity >= 1;
+  }, [hovered, state, interactive, reducedMotion, surfaceOpacity]);
 
   useFrame(() => {
     // Selected sections breathe gently.
@@ -144,7 +149,7 @@ export function SectionMesh({
         <Html
           position={[geometry.labelPosition.x, geometry.labelPosition.y, geometry.labelPosition.z]}
           center
-          distanceFactor={42}
+          occlude
           zIndexRange={[20, 0]}
           style={{ pointerEvents: interactive ? "auto" : "none" }}
         >
@@ -152,17 +157,17 @@ export function SectionMesh({
             type="button"
             onClick={() => interactive && onSelect(section.id)}
             className={[
-              "-translate-y-1 whitespace-nowrap rounded-brutal border-2 px-3 py-1.5 text-center text-[13px] font-bold shadow-brutal transition-all",
+              "-translate-y-1 whitespace-nowrap border-[3px] border-ink bg-white px-2.5 py-1 text-center text-[11px] font-black text-ink shadow-brutal transition-all",
               state === "selected"
-                ? "border-ink bg-primary text-ink"
+                ? "bg-primary"
                 : state === "hover"
-                  ? "border-ink bg-primary text-ink"
-                  : "border-ink bg-ink text-paper",
+                  ? "bg-primary"
+                  : "",
               interactive ? "cursor-pointer hover:-translate-y-0.5" : "cursor-default",
             ].join(" ")}
           >
             <span className="block leading-tight">{section.name}</span>
-            <span className={`mt-0.5 block text-[11px] font-extrabold ${state === "selected" || state === "hover" ? "text-ink" : "text-primary"}`}>
+            <span className="mt-0.5 block font-mono text-[9px] font-bold uppercase tracking-wide text-ink/80">
               from {formatCurrency(section.priceFrom)}
             </span>
           </button>

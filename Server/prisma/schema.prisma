@@ -116,8 +116,10 @@ model Section {
   layoutId       String         @map("layout_id") @db.Uuid
   name           String         @db.VarChar(255)
   order          Int
+  priceFrom      Decimal?       @map("price_from") @db.Decimal(10, 2)
   cameraPosition Json?          @map("camera_position")
   cameraTarget   Json?          @map("camera_target")
+  layoutSpec     Json?          @map("layout_spec")
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
   layout         VenueLayout    @relation(fields: [layoutId], references: [id], onDelete: Cascade)

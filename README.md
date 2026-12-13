@@ -18,6 +18,12 @@ npm run db:seed --prefix Server
 
 The demo accounts use public sample credentials for this showcase. Set `SEED_DEMO_DATA=false` for databases where these demo accounts and event should not be created.
 
+Admins can create events at `/admin`. The section setup table lets them edit
+each section's name, exact capacity, seats per row, and price. The server saves
+the section layout spec and starting price so the 3D venue and seat map can
+rebuild the configured layout. Apply pending Prisma migrations before using
+the new section fields with an existing database.
+
 The backend and frontend are kept in separate folders:
 
 - `Server/` contains the API, Prisma schema and migrations, backend tests, and backend configuration.

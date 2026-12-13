@@ -18,7 +18,7 @@ import type { Seat } from "../features/booking/types";
 import { useBookingViewStore } from "../store/useBookingViewStore";
 import { CameraRig } from "./CameraRig";
 import { Effects } from "./Effects";
-import { getOverviewCamera, getSceneForVenueType } from "./venueSceneRegistry";
+import { getOverviewCamera, getSceneForVenueType, venueScaleOf } from "./venueSceneRegistry";
 import { QualityMonitor, qualityDprRange, useQualityStore } from "./hooks/useAdaptiveQuality";
 
 export interface VenueCanvasProps {
@@ -116,7 +116,8 @@ export function VenueCanvas({
 
   const venueType = event.venueDetails.venueType;
   const Scene = getSceneForVenueType(venueType);
-  const overview = getOverviewCamera(venueType);
+  const venueScale = venueScaleOf(event.sections);
+  const overview = getOverviewCamera(venueType, venueScale);
   const overviewScale = mode === "backdrop" && venueType !== "AUDITORIUM" ? 1.3 : 1;
   const cameraTarget = new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z);
   const cameraPosition = new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z)
@@ -204,7 +205,7 @@ export function VenueCanvas({
             overviewScale={overviewScale}
           />
           {mode === "picker" && <QualityMonitor />}
-          {children}
+          <group scale={[venueScale, 1, venueScale]}>{children}</group>
           <Effects tier={tier} seatView={mode === "picker" && level === "SEAT"} />
         </Canvas>
       </VenueErrorBoundary>

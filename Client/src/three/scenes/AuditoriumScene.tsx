@@ -5,6 +5,7 @@ import { formatCurrency } from "../../lib/format";
 import { useQualityStore } from "../hooks/useAdaptiveQuality";
 import { useVenueLayout } from "../hooks/useSectionLayout";
 import type { EventSection } from "../../features/events/types";
+import { venueScaleOf } from "../../lib/venueGeometry";
 import type { VenueSceneProps } from "../venueSceneRegistry";
 import { AuditoriumHall } from "./AuditoriumHall";
 import { AuditoriumSeating } from "./AuditoriumSeating";
@@ -57,9 +58,10 @@ export function AuditoriumScene({
   const qualityTier = useQualityStore((state) => state.tier);
   const [hoveredSectionId, setHoveredSectionId] = useState<string | null>(null);
   const layout = useVenueLayout(sections, "AUDITORIUM");
+  const venueScale = venueScaleOf(sections);
 
   return (
-    <group>
+    <group scale={[venueScale, 1, venueScale]}>
       <color attach="background" args={["#0d1520"]} />
       {qualityTier >= 2 && <fogExp2 attach="fog" args={["#111b27", 0.0015]} />}
       <AuditoriumHall qualityTier={qualityTier} />

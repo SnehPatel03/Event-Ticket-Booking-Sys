@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 
 import type { EventSection, VenueType } from "../features/events/types";
-import { overviewCamera } from "../lib/venueGeometry";
+import { overviewCamera, venueScaleOf } from "../lib/venueGeometry";
 import { StadiumScene } from "./scenes/StadiumScene";
 import { AuditoriumScene } from "./scenes/AuditoriumScene";
 import { TheatreScene } from "./scenes/TheatreScene";
@@ -64,11 +64,23 @@ export function getSceneForVenueType(venueType: VenueType): ComponentType<VenueS
   return SCENES[venueType] ?? StadiumScene;
 }
 
-export function getControlsLimits(venueType: VenueType, level: "OVERVIEW" | "SECTION"): ControlsLimits {
-  if (venueType === "AUDITORIUM" && level === "SECTION") return AUDITORIUM_SECTION_LIMITS;
-  return level === "OVERVIEW" ? OVERVIEW_LIMITS[venueType] ?? OVERVIEW_LIMITS.STADIUM : SECTION_LIMITS;
+export function getControlsLimits(
+  venueType: VenueType,
+  level: "OVERVIEW" | "SECTION",
+  scale = 1,
+): ControlsLimits {
+  const base = venueType === "AUDITORIUM" && level === "SECTION"
+    ? AUDITORIUM_SECTION_LIMITS
+    : level === "OVERVIEW"
+      ? OVERVIEW_LIMITS[venueType] ?? OVERVIEW_LIMITS.STADIUM
+      : SECTION_LIMITS;
+  return scale === 1
+    ? base
+    : { ...base, minDistance: base.minDistance * scale, maxDistance: base.maxDistance * scale };
 }
 
-export function getOverviewCamera(venueType: VenueType) {
-  return overviewCamera(venueType);
+export { venueScaleOf };
+
+export function getOverviewCamera(venueType: VenueType, scale = 1) {
+  return overviewCamera(venueType, scale);
 }

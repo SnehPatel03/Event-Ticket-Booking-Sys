@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import { disposeTexture, FloodlightTower, makePitchTexture, StarDome } from "../venueParts";
 import { SectionStands } from "../SectionStands";
+import { venueScaleOf } from "../../lib/venueGeometry";
 import type { VenueSceneProps } from "../venueSceneRegistry";
 
 const CITY_BUILDINGS = Array.from({ length: 64 }, (_, index) => {
@@ -95,11 +96,12 @@ export function StadiumScene({
   showLabels,
 }: VenueSceneProps) {
   const pitchTexture = useMemo(() => makePitchTexture(14), []);
+  const venueScale = venueScaleOf(sections);
 
   useEffect(() => () => disposeTexture(pitchTexture), [pitchTexture]);
 
   return (
-    <group>
+    <group scale={[venueScale, 1, venueScale]}>
       <fogExp2 attach="fog" args={["#182330", 0.006]} />
       <StadiumEnvironment />
       <StarDome />
