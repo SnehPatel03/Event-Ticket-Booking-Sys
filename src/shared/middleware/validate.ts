@@ -10,10 +10,11 @@ export function validate(
   return (request, _response, next) => {
     const result = schema.safeParse(request[source]);
     if (!result.success) {
+      const message = result.error.issues[0]?.message ?? "Invalid request data";
       next(
         createAppError(
           400,
-          "Invalid request data",
+          message,
           "VALIDATION_ERROR",
         ),
       );

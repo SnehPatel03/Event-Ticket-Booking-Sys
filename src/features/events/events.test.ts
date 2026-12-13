@@ -23,6 +23,7 @@ vi.mock("../../db/client.js", () => ({ getDb: () => dbMock }));
 let app: Awaited<typeof import("../../app.js")>["app"];
 let adminToken: string;
 let userToken: string;
+const eventId = "550e8400-e29b-41d4-a716-446655440000";
 
 beforeAll(async () => {
   vi.stubEnv("DATABASE_URL", "postgresql://user:password@host/database");
@@ -64,6 +65,7 @@ describe("protected event endpoints", () => {
 
   it("allows an admin to create an event", async () => {
     dbMock.event.create.mockResolvedValue({
+      id: eventId,
       code: "EVT-ABC123",
       title: "Concert",
       description: null,
@@ -143,6 +145,7 @@ describe("protected event endpoints", () => {
 
   it("updates and deletes an event as admin", async () => {
     dbMock.event.update.mockResolvedValue({
+      id: eventId,
       code: "EVT-ABC123",
       title: "Updated",
       description: null,
@@ -157,11 +160,11 @@ describe("protected event endpoints", () => {
     dbMock.event.delete.mockResolvedValue({});
 
     const update = await request(app)
-      .put("/api/events/EVT-ABC123")
+      .put(`/api/events/${eventId}`)
       .set(auth(adminToken))
       .send({ title: "Updated", price: 30 });
     const removal = await request(app)
-      .delete("/api/events/EVT-ABC123")
+      .delete(`/api/events/${eventId}`)
       .set(auth(adminToken));
 
     expect(update.status).toBe(200);
@@ -171,12 +174,13 @@ describe("protected event endpoints", () => {
 
   it("adds seats as admin", async () => {
     dbMock.event.update.mockResolvedValue({
+      id: eventId,
       code: "EVT-ABC123",
       seatsAvailable: 150,
     });
 
     const response = await request(app)
-      .post("/api/events/EVT-ABC123/add-seats")
+      .post(`/api/events/${eventId}/add-seats`)
       .set(auth(adminToken))
       .send({ seats: 50 });
 

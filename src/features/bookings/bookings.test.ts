@@ -51,6 +51,25 @@ function auth() {
 }
 
 describe("POST /api/events/:id/book", () => {
+  it("rejects unauthenticated requests", async () => {
+    const response = await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .send({ tickets: 1 });
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("UNAUTHORIZED");
+  });
+
+  it("rejects an invalid event id", async () => {
+    const response = await request(app)
+      .post("/api/events/not-a-uuid/book")
+      .set(auth())
+      .send({ tickets: 1 });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
   it.each(["2", 1.5, 0, -1])(
     "rejects invalid tickets value %s without changing seats",
     async (tickets) => {
@@ -61,11 +80,13 @@ describe("POST /api/events/:id/book", () => {
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe("VALIDATION_ERROR");
+      expect(response.body.error.message).toContain("Tickets");
       expect(dbMock.event.updateMany).not.toHaveBeenCalled();
     },
   );
 
   it("rejects tickets above seatsAvailable without changing seats", async () => {
+    const updateMany = vi.fn();
     dbMock.event.findUnique.mockResolvedValue({
       id: eventId,
       dateTime: new Date("2030-01-01T10:00:00Z"),
@@ -81,7 +102,7 @@ describe("POST /api/events/:id/book", () => {
             seatsAvailable: 2,
             price: 25,
           }),
-          updateMany: vi.fn(),
+          updateMany,
         },
         booking: { create: vi.fn() },
       }),
@@ -94,7 +115,7 @@ describe("POST /api/events/:id/book", () => {
 
     expect(response.status).toBe(409);
     expect(response.body.error.code).toBe("NOT_ENOUGH_SEATS");
-    expect(dbMock.event.updateMany).not.toHaveBeenCalled();
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it("stores a price snapshot and booking metadata", async () => {
@@ -210,6 +231,13 @@ describe("POST /api/events/:id/book", () => {
 });
 
 describe("GET /api/bookings/me", () => {
+  it("rejects unauthenticated requests", async () => {
+    const response = await request(app).get("/api/bookings/me");
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("UNAUTHORIZED");
+  });
+
   it("includes event summaries and a canCancel flag", async () => {
     dbMock.booking.findMany.mockResolvedValue([
       {
@@ -245,6 +273,14 @@ describe("GET /api/bookings/me", () => {
 });
 
 describe("POST /api/bookings/:id/cancel", () => {
+  it("rejects unauthenticated requests", async () => {
+    const response = await request(app)
+      .post("/api/bookings/booking-id/cancel");
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("UNAUTHORIZED");
+  });
+
   it("rejects cancellation by a non-owner", async () => {
     const { createBookingsService } = await import("./bookings.service.js");
     const repository = {
