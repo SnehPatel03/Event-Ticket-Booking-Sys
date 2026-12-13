@@ -11,6 +11,9 @@ import { MyBookingsPage } from "../features/tickets/MyBookingsPage";
 import { VenueDevPage } from "../features/dev/VenueDevPage";
 import { AdminPage } from "../features/admin/AdminPage";
 import { UIShowcasePage } from "../features/dev/UIShowcasePage";
+import LandingPage from "../features/landing/LandingPage";
+import { MAX_TICKETS_PER_BOOKING } from "../lib/constants";
+import { useAuthStore } from "../store/auth";
 
 import { AdminRoute } from "./AdminRoute";
 import { AppLayout } from "./AppLayout";
@@ -24,7 +27,21 @@ function protectedPage(content: React.ReactNode) {
   );
 }
 
+function PublicLandingPage() {
+  const user = useAuthStore((state) => state.user);
+  return (
+    <LandingPage
+      isAdmin={user?.role === "ADMIN"}
+      maxTickets={MAX_TICKETS_PER_BOOKING}
+    />
+  );
+}
+
 const routes: RouteObject[] = [
+  {
+    path: "/",
+    element: <PublicLandingPage />,
+  },
   {
     path: "/login",
     element: <LoginPage />,

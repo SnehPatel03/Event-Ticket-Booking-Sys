@@ -1,5 +1,23 @@
 # Ticket Booking System
 
+## Public landing page and recruiter demo
+
+The public landing page is at `/`. The event listing stays at `/events`; sign in or create an account to browse and book. Recruiter demo credentials are also shown below the login form:
+
+| Account | Email | Password | Access |
+| --- | --- | --- | --- |
+| Admin | `demo.admin@venux.test` | `VenuXAdminDemo!2030` | Events, bookings, and admin event management |
+| Attendee | `demo.user@venux.test` | `VenuXUserDemo!2030` | Browse events and try the booking flow |
+
+The featured seeded event is **Neon Pulse World Tour** at **VenuX National Stadium**, with assigned seats across four stands. To seed it, set the database and admin settings in `Server/.env`, keep `SEED_DEMO_DATA=true`, then run:
+
+```sh
+npm run db:push --prefix Server
+npm run db:seed --prefix Server
+```
+
+The demo accounts use public sample credentials for this showcase. Set `SEED_DEMO_DATA=false` for databases where these demo accounts and event should not be created.
+
 The backend and frontend are kept in separate folders:
 
 - `Server/` contains the API, Prisma schema and migrations, backend tests, and backend configuration.
