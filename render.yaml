@@ -3,7 +3,7 @@ services:
     runtime: node
     name: venux-api
     plan: free
-    buildCommand: npm ci --prefix Server && npm run build --prefix Server
+    buildCommand: npm ci --include=dev --prefix Server && npm run build --prefix Server
     startCommand: npm start --prefix Server
     healthCheckPath: /health
     envVars:
