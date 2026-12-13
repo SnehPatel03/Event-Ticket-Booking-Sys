@@ -10,7 +10,7 @@ export function AdminRoute({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace />;
   }
   if (user.role !== "ADMIN") {
-    return <Navigate to="/events" replace />;
+    return <Navigate to="/events?notice=admins-only" replace />;
   }
   return children;
 }

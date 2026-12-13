@@ -1,23 +1,31 @@
 import type { ReactNode } from "react";
 
-import { AuroraBackground } from "../../components/ui/AuroraBackground";
+import { Card } from "../../components/ui/VxCard";
 
-export function AuthLayout({ children }: { children: ReactNode }) {
+export function AuthLayout({
+  children,
+  title,
+  description,
+}: {
+  children: ReactNode;
+  title: string;
+  description: string;
+}) {
   return (
-    <main className="relative min-h-screen overflow-hidden bg-navy-950">
-      <AuroraBackground />
-      <div className="relative z-10 flex min-h-screen items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-navy-900/90 p-6 shadow-soft-glow backdrop-blur">
-          <div className="mb-8 text-center">
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-teal-300">
-              VenuX
+    <main className="flex min-h-screen items-center justify-center bg-paper px-4 py-12 text-ink">
+      <div className="w-full max-w-md">
+        <Card className="gap-6 p-6 sm:p-8">
+          <header className="flex flex-col gap-3">
+            <p className="w-fit border-2 border-ink bg-primary px-2 py-1 font-mono text-xs font-bold uppercase tracking-wide">
+              VenuX / Member access
             </p>
-            <h1 className="mt-3 text-3xl font-black text-white">
-              Enter the experience
+            <h1 className="text-3xl font-black leading-tight tracking-tight text-balance">
+              {title}
             </h1>
-          </div>
+            <p className="text-sm leading-relaxed text-ink/70">{description}</p>
+          </header>
           {children}
-        </div>
+        </Card>
       </div>
     </main>
   );
