@@ -1,0 +1,27 @@
+export interface AppError extends Error {
+  statusCode: number;
+  code: string;
+}
+
+export function createAppError(
+  statusCode: number,
+  message: string,
+  code: string,
+): AppError {
+  return Object.assign(new Error(message), {
+    name: "AppError",
+    statusCode,
+    code,
+  });
+}
+
+export function isAppError(error: unknown): error is AppError {
+  return (
+    error instanceof Error &&
+    error.name === "AppError" &&
+    "statusCode" in error &&
+    typeof error.statusCode === "number" &&
+    "code" in error &&
+    typeof error.code === "string"
+  );
+}

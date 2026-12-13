@@ -1,14 +1,17 @@
 import type { RequestHandler } from "express";
 import type { ZodType } from "zod";
 
-import { AppError } from "../errors/app-error.js";
+import { createAppError } from "../errors/app-error.js";
 
-export function validate(schema: ZodType): RequestHandler {
+export function validate(
+  schema: ZodType,
+  source: "body" | "query" = "body",
+): RequestHandler {
   return (request, _response, next) => {
-    const result = schema.safeParse(request.body);
+    const result = schema.safeParse(request[source]);
     if (!result.success) {
       next(
-        new AppError(
+        createAppError(
           400,
           "Invalid request data",
           "VALIDATION_ERROR",
@@ -16,7 +19,11 @@ export function validate(schema: ZodType): RequestHandler {
       );
       return;
     }
-    request.body = result.data;
+    if (source === "body") {
+      request.body = result.data;
+    } else {
+      Object.assign(request.query, result.data);
+    }
     next();
   };
 }

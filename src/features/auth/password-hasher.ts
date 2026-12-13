@@ -1,16 +1,12 @@
 import bcrypt from "bcryptjs";
 
-export interface PasswordHasher {
-  hash(password: string): Promise<string>;
-  compare(password: string, hash: string): Promise<boolean>;
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, 12);
 }
 
-export class BcryptPasswordHasher implements PasswordHasher {
-  async hash(password: string): Promise<string> {
-    return bcrypt.hash(password, 12);
-  }
-
-  async compare(password: string, hash: string): Promise<boolean> {
-    return bcrypt.compare(password, hash);
-  }
+export async function comparePassword(
+  password: string,
+  hash: string,
+): Promise<boolean> {
+  return bcrypt.compare(password, hash);
 }

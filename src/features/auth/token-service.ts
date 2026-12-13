@@ -7,27 +7,21 @@ export interface AuthTokenPayload {
   role: AuthRole;
 }
 
-export interface TokenService {
-  sign(payload: AuthTokenPayload): string;
-  verify(token: string): AuthTokenPayload;
+export function signToken(secret: string, payload: AuthTokenPayload): string {
+  return jwt.sign(payload, secret, { expiresIn: "1h" });
 }
 
-export class JwtTokenService implements TokenService {
-  constructor(private readonly secret: string) {}
-
-  sign(payload: AuthTokenPayload): string {
-    return jwt.sign(payload, this.secret, { expiresIn: "1h" });
+export function verifyToken(
+  secret: string,
+  token: string,
+): AuthTokenPayload {
+  const payload = jwt.verify(token, secret);
+  if (
+    typeof payload === "string" ||
+    typeof payload.sub !== "string" ||
+    (payload.role !== "user" && payload.role !== "admin")
+  ) {
+    throw new Error("Invalid token");
   }
-
-  verify(token: string): AuthTokenPayload {
-    const payload = jwt.verify(token, this.secret);
-    if (
-      typeof payload === "string" ||
-      typeof payload.sub !== "string" ||
-      (payload.role !== "user" && payload.role !== "admin")
-    ) {
-      throw new Error("Invalid token");
-    }
-    return { sub: payload.sub, role: payload.role };
-  }
+  return { sub: payload.sub, role: payload.role };
 }
