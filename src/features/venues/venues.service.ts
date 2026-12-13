@@ -7,21 +7,9 @@ import {
   type VenueUpdate,
 } from "./venues.repository.js";
 
-export async function getVenues() {
-  return findVenues();
-}
-
-export async function getVenue(id: string) {
-  return findVenueById(id);
-}
-
-export async function createVenueService(input: VenueInput) {
-  return createVenue(input);
-}
-
-export async function updateVenueService(
-  id: string,
-  input: VenueUpdate,
-) {
-  return updateVenue(id, input);
-}
+export const venueService = {
+  list: findVenues,
+  get: findVenueById,
+  create: (input: VenueInput) => createVenue(input),
+  update: (id: string, input: VenueUpdate) => updateVenue(id, input),
+};

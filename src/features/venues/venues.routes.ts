@@ -16,19 +16,7 @@ import {
   createVenueSchema,
   updateVenueSchema,
 } from "./venues.schemas.js";
-import {
-  createVenueService,
-  getVenue,
-  getVenues,
-  updateVenueService,
-} from "./venues.service.js";
-
-const venueService = {
-  list: getVenues,
-  get: getVenue,
-  create: createVenueService,
-  update: updateVenueService,
-};
+import { venueService } from "./venues.service.js";
 
 const handleList: RequestHandler = listVenuesController(venueService);
 const handleGet: RequestHandler = getVenueController(venueService);
