@@ -39,3 +39,55 @@ select {
     transform;
   transition-duration: 150ms;
 }
+
+.venux-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(115deg, #0b1b2d 15%, #0b1b2d 55%, #102b34);
+}
+
+.venux-hero__glow {
+  position: absolute;
+  z-index: -1;
+  top: -16rem;
+  right: -7rem;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(45 212 191 / 24%), transparent 68%);
+  filter: blur(20px);
+  animation: venux-drift 18s ease-in-out infinite alternate;
+}
+
+.venux-hero__glow[data-paused="true"] {
+  animation-play-state: paused;
+}
+
+.venux-hero__title {
+  animation: venux-rise 700ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+@keyframes venux-drift {
+  to {
+    transform: translate3d(-5rem, 3rem, 0) scale(1.12);
+  }
+}
+
+@keyframes venux-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venux-hero__glow,
+  .venux-hero__title {
+    animation: none;
+  }
+}

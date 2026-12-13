@@ -1,13 +1,482 @@
 [
   {
-    "eventSeatId": "seat-1",
+    "eventSeatId": "stadium-101-A-1",
     "rowLabel": "A",
     "seatNumber": "1",
-    "posX": -1,
-    "posY": 0,
-    "posZ": 0,
-    "rotation": 0,
+    "posX": -6.063,
+    "posY": 1.1,
+    "posZ": -9.889,
+    "rotation": 1.5708,
+    "status": "SOLD",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-A-2",
+    "rowLabel": "A",
+    "seatNumber": "2",
+    "posX": -3.759,
+    "posY": 1.1,
+    "posZ": -10.974,
+    "rotation": 1.5708,
+    "status": "HELD",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-A-3",
+    "rowLabel": "A",
+    "seatNumber": "3",
+    "posX": -1.273,
+    "posY": 1.1,
+    "posZ": -11.53,
+    "rotation": 1.5708,
     "status": "AVAILABLE",
-    "price": 25
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-A-4",
+    "rowLabel": "A",
+    "seatNumber": "4",
+    "posX": 1.273,
+    "posY": 1.1,
+    "posZ": -11.53,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-A-5",
+    "rowLabel": "A",
+    "seatNumber": "5",
+    "posX": 3.759,
+    "posY": 1.1,
+    "posZ": -10.974,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-A-6",
+    "rowLabel": "A",
+    "seatNumber": "6",
+    "posX": 6.063,
+    "posY": 1.1,
+    "posZ": -9.889,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-B-1",
+    "rowLabel": "B",
+    "seatNumber": "1",
+    "posX": -6.351,
+    "posY": 1.45,
+    "posZ": -10.358,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-B-2",
+    "rowLabel": "B",
+    "seatNumber": "2",
+    "posX": -3.937,
+    "posY": 1.45,
+    "posZ": -11.494,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-B-3",
+    "rowLabel": "B",
+    "seatNumber": "3",
+    "posX": -1.334,
+    "posY": 1.45,
+    "posZ": -12.077,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-B-4",
+    "rowLabel": "B",
+    "seatNumber": "4",
+    "posX": 1.334,
+    "posY": 1.45,
+    "posZ": -12.077,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-B-5",
+    "rowLabel": "B",
+    "seatNumber": "5",
+    "posX": 3.937,
+    "posY": 1.45,
+    "posZ": -11.494,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-B-6",
+    "rowLabel": "B",
+    "seatNumber": "6",
+    "posX": 6.351,
+    "posY": 1.45,
+    "posZ": -10.358,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-C-1",
+    "rowLabel": "C",
+    "seatNumber": "1",
+    "posX": -6.638,
+    "posY": 1.8,
+    "posZ": -10.827,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-C-2",
+    "rowLabel": "C",
+    "seatNumber": "2",
+    "posX": -4.115,
+    "posY": 1.8,
+    "posZ": -12.015,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-C-3",
+    "rowLabel": "C",
+    "seatNumber": "3",
+    "posX": -1.394,
+    "posY": 1.8,
+    "posZ": -12.623,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-C-4",
+    "rowLabel": "C",
+    "seatNumber": "4",
+    "posX": 1.394,
+    "posY": 1.8,
+    "posZ": -12.623,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-C-5",
+    "rowLabel": "C",
+    "seatNumber": "5",
+    "posX": 4.115,
+    "posY": 1.8,
+    "posZ": -12.015,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-C-6",
+    "rowLabel": "C",
+    "seatNumber": "6",
+    "posX": 6.638,
+    "posY": 1.8,
+    "posZ": -10.827,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-D-1",
+    "rowLabel": "D",
+    "seatNumber": "1",
+    "posX": -6.926,
+    "posY": 2.15,
+    "posZ": -11.296,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-D-2",
+    "rowLabel": "D",
+    "seatNumber": "2",
+    "posX": -4.294,
+    "posY": 2.15,
+    "posZ": -12.535,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-D-3",
+    "rowLabel": "D",
+    "seatNumber": "3",
+    "posX": -1.455,
+    "posY": 2.15,
+    "posZ": -13.17,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-D-4",
+    "rowLabel": "D",
+    "seatNumber": "4",
+    "posX": 1.455,
+    "posY": 2.15,
+    "posZ": -13.17,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-D-5",
+    "rowLabel": "D",
+    "seatNumber": "5",
+    "posX": 4.294,
+    "posY": 2.15,
+    "posZ": -12.535,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "stadium-101-D-6",
+    "rowLabel": "D",
+    "seatNumber": "6",
+    "posX": 6.926,
+    "posY": 2.15,
+    "posZ": -11.296,
+    "rotation": 1.5708,
+    "status": "AVAILABLE",
+    "price": 4500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.45,
+      "lookAt": {
+        "x": 0,
+        "y": 0.2,
+        "z": 0
+      }
+    }
   }
 ]

@@ -1,4 +1,6 @@
 {
-  "eventSeatIds": ["seat-1"],
+  "eventSeatIds": [
+    "stadium-101-A-3"
+  ],
   "expiresAt": "2030-01-01T09:05:00Z"
 }

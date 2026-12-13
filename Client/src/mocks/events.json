@@ -1,0 +1,439 @@
+[
+  {
+    "id": "event-1",
+    "eventCode": "EVT-VENUX-001",
+    "name": "VenuX Arena Night",
+    "venue": "VenuX Stadium",
+    "category": "sport",
+    "dateTime": "2030-06-14T18:30:00Z",
+    "ticketPrice": 2100,
+    "seatsAvailable": 86,
+    "seatingMode": "ASSIGNED",
+    "imageUrl": null,
+    "venueDetails": {
+      "name": "VenuX Stadium",
+      "city": "Mumbai",
+      "address": "1 Floodlight Drive",
+      "venueType": "STADIUM"
+    },
+    "layout": {
+      "modelUrl": ""
+    },
+    "sections": [
+      {
+        "id": "stadium-101",
+        "name": "Section 101",
+        "order": 1,
+        "cameraPosition": {
+          "x": 1.102182119232618e-15,
+          "y": 11,
+          "z": -18
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 4500
+      },
+      {
+        "id": "stadium-102",
+        "name": "Section 102",
+        "order": 2,
+        "cameraPosition": {
+          "x": 8.999999999999998,
+          "y": 11,
+          "z": -15.588457268119896
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 3200
+      },
+      {
+        "id": "stadium-103",
+        "name": "Section 103",
+        "order": 3,
+        "cameraPosition": {
+          "x": 15.588457268119894,
+          "y": 11,
+          "z": -9
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 2100
+      },
+      {
+        "id": "stadium-104",
+        "name": "Section 104",
+        "order": 4,
+        "cameraPosition": {
+          "x": 18,
+          "y": 11,
+          "z": 0
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 4500
+      },
+      {
+        "id": "stadium-105",
+        "name": "Section 105",
+        "order": 5,
+        "cameraPosition": {
+          "x": 15.588457268119896,
+          "y": 11,
+          "z": 8.999999999999996
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 3200
+      },
+      {
+        "id": "stadium-106",
+        "name": "Section 106",
+        "order": 6,
+        "cameraPosition": {
+          "x": 8.999999999999998,
+          "y": 11,
+          "z": 15.588457268119896
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 2100
+      },
+      {
+        "id": "stadium-107",
+        "name": "Section 107",
+        "order": 7,
+        "cameraPosition": {
+          "x": 1.102182119232618e-15,
+          "y": 11,
+          "z": 18
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 4500
+      },
+      {
+        "id": "stadium-108",
+        "name": "Section 108",
+        "order": 8,
+        "cameraPosition": {
+          "x": -9.000000000000004,
+          "y": 11,
+          "z": 15.588457268119894
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 3200
+      },
+      {
+        "id": "stadium-109",
+        "name": "Section 109",
+        "order": 9,
+        "cameraPosition": {
+          "x": -15.588457268119893,
+          "y": 11,
+          "z": 9.000000000000005
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 2100
+      },
+      {
+        "id": "stadium-110",
+        "name": "Section 110",
+        "order": 10,
+        "cameraPosition": {
+          "x": -18,
+          "y": 11,
+          "z": 2.204364238465236e-15
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 4500
+      },
+      {
+        "id": "stadium-111",
+        "name": "Section 111",
+        "order": 11,
+        "cameraPosition": {
+          "x": -15.588457268119894,
+          "y": 11,
+          "z": -9.000000000000002
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 3200
+      },
+      {
+        "id": "stadium-112",
+        "name": "Section 112",
+        "order": 12,
+        "cameraPosition": {
+          "x": -9.000000000000007,
+          "y": 11,
+          "z": -15.588457268119893
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 0.4,
+          "z": 0
+        },
+        "priceFrom": 2100
+      }
+    ]
+  },
+  {
+    "id": "event-auditorium",
+    "eventCode": "EVT-VENUX-002",
+    "name": "Symphony under Glass",
+    "venue": "VenuX Hall",
+    "category": "concert",
+    "dateTime": "2030-09-03T19:00:00Z",
+    "ticketPrice": 1800,
+    "seatsAvailable": 54,
+    "seatingMode": "ASSIGNED",
+    "imageUrl": null,
+    "venueDetails": {
+      "name": "VenuX Hall",
+      "city": "Bengaluru",
+      "address": "12 Stage Lane",
+      "venueType": "AUDITORIUM"
+    },
+    "layout": {
+      "modelUrl": ""
+    },
+    "sections": [
+      {
+        "id": "aud-orchestra-c",
+        "name": "Orchestra Centre",
+        "order": 1,
+        "cameraPosition": {
+          "x": 0,
+          "y": 8,
+          "z": 14
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.4,
+          "z": -12
+        },
+        "priceFrom": 6500
+      },
+      {
+        "id": "aud-orchestra-l",
+        "name": "Orchestra Left",
+        "order": 2,
+        "cameraPosition": {
+          "x": -8,
+          "y": 7,
+          "z": 12
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.4,
+          "z": -12
+        },
+        "priceFrom": 4800
+      },
+      {
+        "id": "aud-orchestra-r",
+        "name": "Orchestra Right",
+        "order": 3,
+        "cameraPosition": {
+          "x": 8,
+          "y": 7,
+          "z": 12
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.4,
+          "z": -12
+        },
+        "priceFrom": 4800
+      },
+      {
+        "id": "aud-mezzanine",
+        "name": "Mezzanine",
+        "order": 4,
+        "cameraPosition": {
+          "x": 0,
+          "y": 12,
+          "z": 18
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.4,
+          "z": -12
+        },
+        "priceFrom": 3200
+      },
+      {
+        "id": "aud-balcony-l",
+        "name": "Balcony Left",
+        "order": 5,
+        "cameraPosition": {
+          "x": -7,
+          "y": 14,
+          "z": 16
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.4,
+          "z": -12
+        },
+        "priceFrom": 1800
+      },
+      {
+        "id": "aud-balcony-r",
+        "name": "Balcony Right",
+        "order": 6,
+        "cameraPosition": {
+          "x": 7,
+          "y": 14,
+          "z": 16
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.4,
+          "z": -12
+        },
+        "priceFrom": 1800
+      }
+    ]
+  },
+  {
+    "id": "event-theatre",
+    "eventCode": "EVT-VENUX-003",
+    "name": "Midnight Proscenium",
+    "venue": "VenuX Theatre",
+    "category": "theatre",
+    "dateTime": "2030-11-21T18:00:00Z",
+    "ticketPrice": 2800,
+    "seatsAvailable": 40,
+    "seatingMode": "ASSIGNED",
+    "imageUrl": null,
+    "venueDetails": {
+      "name": "VenuX Theatre",
+      "city": "Delhi",
+      "address": "8 Curtain Row",
+      "venueType": "THEATRE"
+    },
+    "layout": {
+      "modelUrl": ""
+    },
+    "sections": [
+      {
+        "id": "th-stalls",
+        "name": "Stalls",
+        "order": 1,
+        "cameraPosition": {
+          "x": 0,
+          "y": 6,
+          "z": 12
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.6,
+          "z": -10
+        },
+        "priceFrom": 7200
+      },
+      {
+        "id": "th-dress",
+        "name": "Dress Circle",
+        "order": 2,
+        "cameraPosition": {
+          "x": 0,
+          "y": 10,
+          "z": 14
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.6,
+          "z": -10
+        },
+        "priceFrom": 5400
+      },
+      {
+        "id": "th-upper",
+        "name": "Upper Circle",
+        "order": 3,
+        "cameraPosition": {
+          "x": 0,
+          "y": 14,
+          "z": 16
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.6,
+          "z": -10
+        },
+        "priceFrom": 2800
+      },
+      {
+        "id": "th-box-l",
+        "name": "Box Left",
+        "order": 4,
+        "cameraPosition": {
+          "x": -8,
+          "y": 8,
+          "z": 6
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.6,
+          "z": -10
+        },
+        "priceFrom": 9800
+      },
+      {
+        "id": "th-box-r",
+        "name": "Box Right",
+        "order": 5,
+        "cameraPosition": {
+          "x": 8,
+          "y": 8,
+          "z": 6
+        },
+        "cameraTarget": {
+          "x": 0,
+          "y": 1.6,
+          "z": -10
+        },
+        "priceFrom": 9800
+      }
+    ]
+  }
+]
