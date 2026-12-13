@@ -1,4 +1,4 @@
-import type { EventSection, VenueType } from "../features/events/types";
+import type { EventSection, SectionLayoutSpec, VenueType } from "../features/events/types";
 
 /**
  * Deterministic venue layout math.
@@ -24,9 +24,25 @@ export interface SectionArcGeometry {
   rowDepth: number;
   rows: number;
   seatsPerRow: number;
+  seatCount: number;
+  radiusScale: number;
   focusPoint: { x: number; y: number; z: number };
   /** World position for the floating section label. */
   labelPosition: { x: number; y: number; z: number };
+  /** Curved rows used by the auditorium's fixed-width, raked seating blocks. */
+  auditoriumRows?: AuditoriumRowLayout[];
+}
+
+export interface AuditoriumRowLayout {
+  rowIndex: number;
+  radius: number;
+  centerZ: number;
+  stageCenterZ: number;
+  y: number;
+  leftX: number;
+  rightX: number;
+  bow: number;
+  seatsPerRow: number;
 }
 
 export interface VenueLayout {
@@ -116,12 +132,21 @@ export function layoutVenue(
   sections: EventSection[],
   plan?: SeatingPlan,
 ): VenueLayout {
+  if (venueType === "AUDITORIUM") {
+    return layoutAuditoriumVenue(sections, plan);
+  }
+
   const blueprint = VENUE_BLUEPRINTS[venueType] ?? VENUE_BLUEPRINTS.STADIUM;
   const sorted = [...sections].sort((a, b) => a.order - b.order);
-  const tierOfSection = plan
-    ? planSectionsByTier(plan, sorted.length)
-    : assignTiers(sorted.length, blueprint);
-  const radiusScale = plan?.radiusScale ?? 1;
+  const specced = sorted.length > 0 && sorted.every((section) => !!section.layoutSpec);
+  const tierOfSection = specced
+    ? sorted.map((section) => Math.min(section.layoutSpec!.tier, blueprint.tiers.length - 1))
+    : plan
+      ? planSectionsByTier(plan, sorted.length)
+      : assignTiers(sorted.length, blueprint);
+  const radiusScale = specced
+    ? Math.max(...sorted.map((section) => section.layoutSpec!.radiusScale || 1))
+    : plan?.radiusScale ?? 1;
   const countsByTier = new Map<number, number>();
   tierOfSection.forEach((tier) =>
     countsByTier.set(tier, (countsByTier.get(tier) ?? 0) + 1),
@@ -136,14 +161,24 @@ export function layoutVenue(
     indicesByTier.set(tier, tierIndex + 1);
     const tierCount = countsByTier.get(tier) ?? 1;
     const tierParams = blueprint.tiers[Math.min(tier, blueprint.tiers.length - 1)];
-    const rows = plan ? plan.rowsByTier[Math.min(tier, plan.rowsByTier.length - 1)] : tierParams.rows;
-    const seatsPerRow = plan
-      ? plan.seatsPerRowByTier[Math.min(tier, plan.seatsPerRowByTier.length - 1)]
-      : tierParams.seatsPerRow;
+    const spec = specced ? section.layoutSpec! : null;
+    const rows = spec
+      ? spec.rows
+      : plan
+        ? plan.rowsByTier[Math.min(tier, plan.rowsByTier.length - 1)]
+        : tierParams.rows;
+    const seatsPerRow = spec
+      ? spec.seatsPerRow
+      : plan
+        ? plan.seatsPerRowByTier[Math.min(tier, plan.seatsPerRowByTier.length - 1)]
+        : tierParams.seatsPerRow;
+    const seatCount = spec ? spec.seatCount : rows * seatsPerRow;
     const radiusX = tierParams.radiusX * radiusScale;
     const radiusZ = tierParams.radiusZ * radiusScale;
 
-    const sweepOffset = (Math.PI * 2 - blueprint.sweep) / 2;
+    const sweepOffset = venueType === "THEATRE"
+      ? -blueprint.sweep / 2
+      : (Math.PI * 2 - blueprint.sweep) / 2;
     const step = blueprint.sweep / tierCount;
     const gap = blueprint.aisleGap;
     const angleStart = sweepOffset + tierIndex * step + gap / 2;
@@ -171,6 +206,8 @@ export function layoutVenue(
       rowDepth: tierParams.rowDepth,
       rows,
       seatsPerRow,
+      seatCount,
+      radiusScale,
       focusPoint: blueprint.focusPoint,
       labelPosition,
     });
@@ -181,6 +218,102 @@ export function layoutVenue(
     sections: sectionGeometry,
     tierCount: new Set(tierOfSection).size,
   };
+}
+
+/**
+ * Builds the auditorium's rows from section data. Rows keep a consistent
+ * section width and use a shallow curve toward the stage instead of widening
+ * into a fan. The upper row bank is added when there are more than three
+ * sections.
+ */
+function layoutAuditoriumVenue(
+  sections: EventSection[],
+  plan?: SeatingPlan,
+): VenueLayout {
+  const sorted = [...sections].sort((a, b) => a.order - b.order);
+  const sectionCount = sorted.length;
+  const centerZ = -20.5;
+  const focusPoint = { x: 0, y: 1.2, z: centerZ };
+  const aisleWidth = 2;
+  const hallInnerWidth = 40;
+  const totalAisles = aisleWidth * Math.max(0, sectionCount - 1);
+  const usableWidth = Math.max(sectionCount * 0.7, hallInnerWidth - totalAisles);
+  const weights = sorted.map((section, index) =>
+    /center/i.test(section.name) || (sectionCount === 3 && index === 1) ? 1.45 : 1,
+  );
+  const weightTotal = weights.reduce((total, weight) => total + weight, 0);
+  let left = -usableWidth / 2;
+  const defaultRowCount = plan
+    ? plan.rowsByTier.reduce((total, rows) => total + rows, 0)
+    : sectionCount > 3
+      ? 18
+      : 16;
+  const stageZ = centerZ;
+  const sectionGeometries = new Map<string, SectionArcGeometry>();
+
+  sorted.forEach((section, sectionIndex) => {
+    const rowCount = section.layoutSpec?.rows ?? defaultRowCount;
+    const lowerRows = sectionCount > 3
+      ? Math.max(1, Math.floor(rowCount / 2))
+      : rowCount;
+    const width = usableWidth * (weights[sectionIndex] / weightTotal);
+    const right = left + width;
+    const rows: AuditoriumRowLayout[] = Array.from({ length: rowCount }, (_, rowIndex) => {
+      const upperTier = rowIndex >= lowerRows;
+      const tier = upperTier ? 1 : 0;
+      const tierRow = upperTier ? rowIndex - lowerRows : rowIndex;
+      const sectionRows = plan?.rowsByTier[tier];
+      const rowRadius = 10.5 + rowIndex * 0.9;
+      const rowY = upperTier
+        ? 5.7 + tierRow * 0.35
+        : 1.4 + rowIndex * 0.35;
+      const seatsPerRow = section.layoutSpec?.seatsPerRow ?? plan?.seatsPerRowByTier[tier]
+        ?? Math.max(3, Math.floor(width / 0.72));
+      return {
+        rowIndex,
+        radius: rowRadius,
+        centerZ: stageZ + 10.5 + rowIndex * 0.9,
+        stageCenterZ: stageZ,
+        y: rowY,
+        leftX: left,
+        rightX: right,
+        bow: 1.6,
+        seatsPerRow: Math.max(1, seatsPerRow),
+      };
+    });
+    const first = rows[0];
+    const last = rows[rows.length - 1];
+    const centerX = (left + right) / 2;
+    const centerAngle = Math.atan2(centerX, first.centerZ - stageZ);
+    const labelZ = last.centerZ + last.bow * Math.pow(centerX / Math.max(width / 2, 0.01), 2);
+    const sectionGeometry: SectionArcGeometry = {
+      sectionId: section.id,
+      tier: 0,
+      angleStart: Math.atan2(left, first.centerZ - stageZ),
+      angleEnd: Math.atan2(right, first.centerZ - stageZ),
+      centerAngle,
+      radiusX: first.radius,
+      radiusZ: first.radius,
+      baseY: first.y,
+      rowRise: 0.35,
+      rowDepth: 0.9,
+      rows: rowCount,
+      seatsPerRow: Math.max(...rows.map((row) => row.seatsPerRow)),
+      seatCount: section.layoutSpec?.seatCount ?? rows.reduce((sum, row) => sum + row.seatsPerRow, 0),
+      radiusScale: section.layoutSpec?.radiusScale ?? 1,
+      focusPoint,
+      labelPosition: {
+        x: centerX,
+        y: last.y + 1.2,
+        z: labelZ,
+      },
+      auditoriumRows: rows,
+    };
+    sectionGeometries.set(section.id, sectionGeometry);
+    left = right + aisleWidth;
+  });
+
+  return { venueType: "AUDITORIUM", sections: sectionGeometries, tierCount: sectionCount > 3 ? 2 : 1 };
 }
 
 export interface SeatPlacement {
@@ -202,13 +335,40 @@ export interface SeatPlacement {
 export function layoutSectionSeats(
   geometry: SectionArcGeometry,
 ): SeatPlacement[] {
+  if (geometry.auditoriumRows) {
+    const placements: SeatPlacement[] = [];
+    geometry.auditoriumRows.forEach((row) => {
+      for (let seat = 0; seat < row.seatsPerRow; seat += 1) {
+        if (placements.length >= geometry.seatCount) break;
+        const t = (seat + 0.5) / row.seatsPerRow;
+        const x = row.leftX + (row.rightX - row.leftX) * t;
+        const centerX = (row.leftX + row.rightX) / 2;
+        const halfWidth = Math.max((row.rightX - row.leftX) / 2, 0.01);
+        const normalizedX = (x - centerX) / halfWidth;
+        const z = row.centerZ + row.bow * normalizedX * normalizedX;
+        placements.push({
+          x,
+          y: row.y,
+          z,
+          rotation: Math.atan2(x - geometry.focusPoint.x, z - geometry.focusPoint.z) + Math.PI,
+          rowLabel: rowLabel(row.rowIndex),
+          seatNumber: String(seat + 1),
+          index: placements.length,
+        });
+      }
+    });
+    return placements;
+  }
+
   const placements: SeatPlacement[] = [];
   const { rows, seatsPerRow } = geometry;
+  const seatCount = geometry.seatCount ?? rows * seatsPerRow;
   for (let row = 0; row < rows; row += 1) {
     const radiusX = geometry.radiusX + row * geometry.rowDepth;
     const radiusZ = geometry.radiusZ + row * geometry.rowDepth;
     const y = geometry.baseY + row * geometry.rowRise;
     for (let seat = 0; seat < seatsPerRow; seat += 1) {
+      if (row * seatsPerRow + seat >= seatCount) break;
       const t = (seat + 0.5) / seatsPerRow;
       const angle = geometry.angleStart + (geometry.angleEnd - geometry.angleStart) * t;
       const x = radiusX * Math.sin(angle);
@@ -231,7 +391,40 @@ export function layoutSectionSeats(
 /** Comfortable camera framing for a section, used to build mock camera data. */
 export function sectionCameraPlacement(
   geometry: SectionArcGeometry,
+  venueType?: VenueType,
 ): { position: { x: number; y: number; z: number }; target: { x: number; y: number; z: number } } {
+  if (geometry.auditoriumRows) {
+    const lastRow = geometry.auditoriumRows[geometry.auditoriumRows.length - 1];
+    const centerX = (lastRow.leftX + lastRow.rightX) / 2;
+    return {
+      position: { x: centerX, y: lastRow.y + 3.5, z: lastRow.centerZ + 5 },
+      target: { x: geometry.focusPoint.x, y: geometry.focusPoint.y + 1.2, z: geometry.focusPoint.z },
+    };
+  }
+
+  if (venueType === "THEATRE") {
+    const a = geometry.centerAngle;
+    const targetRadius = geometry.radiusZ + geometry.rows * geometry.rowDepth * 0.45;
+    const radialX = Math.sin(a);
+    const radialZ = Math.cos(a);
+    const targetX = targetRadius * radialX;
+    const targetZ = targetRadius * radialZ;
+    const frontDistance = Math.min(18, targetRadius + 10);
+    const targetY = geometry.baseY + geometry.rows * geometry.rowRise * 0.4 + 1;
+    return {
+      position: {
+        x: targetX - radialX * frontDistance,
+        y: targetY + 2,
+        z: targetZ - radialZ * frontDistance,
+      },
+      target: {
+        x: targetX,
+        y: targetY,
+        z: targetZ,
+      },
+    };
+  }
+
   const backRowX = geometry.radiusX + geometry.rows * geometry.rowDepth;
   const backRowZ = geometry.radiusZ + geometry.rows * geometry.rowDepth;
   const a = geometry.centerAngle;
@@ -252,19 +445,29 @@ export function sectionCameraPlacement(
 }
 
 /** Default tilted overview shot per venue type. */
-export function overviewCamera(venueType: VenueType): {
+export function overviewCamera(venueType: VenueType, scale = 1): {
   position: { x: number; y: number; z: number };
   target: { x: number; y: number; z: number };
 } {
-  switch (venueType) {
+  const base = (() => { switch (venueType) {
     case "AUDITORIUM":
-      return { position: { x: 0, y: 13, z: 26 }, target: { x: 0, y: 1.5, z: -2 } };
+      return { position: { x: 0, y: 14.5, z: 17 }, target: { x: 0, y: 4, z: -8.5 } };
     case "THEATRE":
-      return { position: { x: 2, y: 9, z: 18 }, target: { x: 0, y: 2, z: -3 } };
+      return { position: { x: 0, y: 13, z: 28 }, target: { x: 0, y: 2, z: -3 } };
     case "STADIUM":
     default:
       return { position: { x: 0, y: 34, z: 48 }, target: { x: 0, y: 2, z: 0 } };
-  }
+  } })();
+  if (scale === 1) return base;
+  return {
+    position: { x: base.position.x * scale, y: base.position.y, z: base.position.z * scale },
+    target: { x: base.target.x * scale, y: base.target.y, z: base.target.z * scale },
+  };
+}
+
+/** Venue footprint multiplier (1 for stock layouts). */
+export function venueScaleOf(sections: EventSection[]): number {
+  return sections.reduce((scale, section) => Math.max(scale, section.layoutSpec?.radiusScale ?? 1), 1);
 }
 
 /** Minimum world-space distance between two seats in the same row. */
@@ -457,4 +660,167 @@ export function rowLabel(rowIndex: number): string {
     n = Math.floor(n / 26);
   }
   return label;
+}
+
+// ---------------------------------------------------------------------------
+// Admin section setup: per-section name / capacity / seats-per-row / price
+// ---------------------------------------------------------------------------
+
+export interface SectionDraft {
+  name: string;
+  seats: number;
+  seatsPerRow: number;
+  price: number;
+}
+
+export const SECTION_LIMITS = {
+  maxSeatsPerRow: MAX_SEATS_PER_ROW,
+  minSeatsPerRow: 1,
+  maxRows: MAX_ROWS_PER_SECTION,
+  maxSeatsPerSection: MAX_ROWS_PER_SECTION * MAX_SEATS_PER_ROW,
+} as const;
+
+function defaultSectionPrice(ticketPrice: number, tier: number, centerAngle: number): number {
+  const anglePremium = Math.round(Math.abs(Math.cos(centerAngle)) * ticketPrice * 0.35);
+  const tierPremium = tier > 0 ? -Math.round(ticketPrice * 0.15) : Math.round(ticketPrice * 0.25);
+  return Math.max(Math.round(ticketPrice * 0.5), ticketPrice + anglePremium + tierPremium);
+}
+
+/** Split the requested capacity exactly and seed sensible names and prices. */
+export function defaultSectionDrafts(
+  venueType: VenueType,
+  sectionCount: number,
+  totalSeats: number,
+  ticketPrice: number,
+): SectionDraft[] {
+  const count = clampInt(sectionCount, 1, MAX_SECTIONS);
+  const total = clampInt(totalSeats, count, count * SECTION_LIMITS.maxSeatsPerSection);
+  const plan = deriveSeatingPlan(venueType, count, total);
+  const names = autoSectionNames(venueType, count, plan.sectionsByTier);
+  const tiers = planSectionsByTier(plan, count);
+  const base = Math.floor(total / count);
+  const extra = total - base * count;
+  const placeholders: EventSection[] = names.map((name, index) => ({
+    id: `draft-${index}`,
+    name,
+    order: index + 1,
+    cameraPosition: { x: 0, y: 0, z: 0 },
+    cameraTarget: { x: 0, y: 0, z: 0 },
+    priceFrom: ticketPrice,
+  }));
+  const layout = layoutVenue(venueType, placeholders, plan);
+  return names.map((name, index) => {
+    const seats = base + (index < extra ? 1 : 0);
+    const tier = tiers[index];
+    const seatsPerRow = Math.min(
+      seats,
+      plan.seatsPerRowByTier[Math.min(tier, plan.seatsPerRowByTier.length - 1)],
+    );
+    const geometry = layout.sections.get(`draft-${index}`);
+    return {
+      name,
+      seats,
+      seatsPerRow: Math.max(1, seatsPerRow),
+      price: defaultSectionPrice(ticketPrice, tier, geometry?.centerAngle ?? 0),
+    };
+  });
+}
+
+export interface SectionDraftIssue {
+  index: number;
+  message: string;
+}
+
+export function validateSectionDrafts(drafts: SectionDraft[]): SectionDraftIssue[] {
+  const issues: SectionDraftIssue[] = [];
+  const seen = new Set<string>();
+  drafts.forEach((draft, index) => {
+    const key = draft.name.trim().toLowerCase();
+    if (!key) issues.push({ index, message: "Name is required." });
+    else if (seen.has(key)) issues.push({ index, message: "Duplicate section name." });
+    seen.add(key);
+    if (!Number.isInteger(draft.seats) || draft.seats < 1) {
+      issues.push({ index, message: "Needs at least 1 seat." });
+    } else if (draft.seats > SECTION_LIMITS.maxSeatsPerSection) {
+      issues.push({ index, message: `Max ${SECTION_LIMITS.maxSeatsPerSection} seats per section.` });
+    }
+    if (!Number.isInteger(draft.seatsPerRow) || draft.seatsPerRow < 1 || draft.seatsPerRow > SECTION_LIMITS.maxSeatsPerRow) {
+      issues.push({ index, message: `Seats per row must be 1–${SECTION_LIMITS.maxSeatsPerRow}.` });
+    } else if (Number.isInteger(draft.seats) && Math.ceil(draft.seats / draft.seatsPerRow) > SECTION_LIMITS.maxRows) {
+      issues.push({ index, message: `Too many rows (max ${SECTION_LIMITS.maxRows}). Raise seats per row.` });
+    }
+    if (!Number.isFinite(draft.price) || draft.price <= 0) issues.push({ index, message: "Price must be above ₹0." });
+  });
+  return issues;
+}
+
+/** Convert section settings into deterministic, persisted geometry specs. */
+export function buildLayoutSpecs(
+  venueType: VenueType,
+  drafts: SectionDraft[],
+): { specs: SectionLayoutSpec[]; totalSeats: number } {
+  const blueprint = VENUE_BLUEPRINTS[venueType] ?? VENUE_BLUEPRINTS.STADIUM;
+  const tiers = assignTiers(drafts.length, blueprint);
+  const sectionsPerTier = new Map<number, number>();
+  const widestPerTier = new Map<number, number>();
+  tiers.forEach((tier, index) => {
+    sectionsPerTier.set(tier, (sectionsPerTier.get(tier) ?? 0) + 1);
+    widestPerTier.set(tier, Math.max(widestPerTier.get(tier) ?? 0, drafts[index].seatsPerRow));
+  });
+  let radiusScale = 1;
+  if (venueType === "AUDITORIUM" && drafts.length > 0) {
+    const weights = drafts.map((draft, index) =>
+      /center/i.test(draft.name) || (drafts.length === 3 && index === 1) ? 1.45 : 1,
+    );
+    const weightTotal = weights.reduce((sum, weight) => sum + weight, 0);
+    const requiredUsableWidth = Math.max(
+      ...drafts.map((draft, index) =>
+        (draft.seatsPerRow * MIN_SEAT_SPACING * weightTotal) / weights[index],
+      ),
+    );
+    const aisleWidth = 2 * Math.max(0, drafts.length - 1);
+    radiusScale = (requiredUsableWidth + aisleWidth) / 40;
+  } else {
+    sectionsPerTier.forEach((count, tier) => {
+      const tierParams = blueprint.tiers[Math.min(tier, blueprint.tiers.length - 1)];
+      const arcLength = tierParams.radiusX * (blueprint.sweep / count - blueprint.aisleGap);
+      const required = ((widestPerTier.get(tier) ?? 1) * MIN_SEAT_SPACING) / Math.max(arcLength, 0.1);
+      radiusScale = Math.max(radiusScale, required);
+    });
+  }
+  radiusScale = Math.round(Math.min(radiusScale, 2.6) * 1000) / 1000;
+  const specs: SectionLayoutSpec[] = drafts.map((draft, index) => ({
+    tier: tiers[index],
+    rows: Math.max(1, Math.ceil(draft.seats / draft.seatsPerRow)),
+    seatsPerRow: draft.seatsPerRow,
+    seatCount: draft.seats,
+    radiusScale,
+  }));
+  return { specs, totalSeats: drafts.reduce((sum, draft) => sum + draft.seats, 0) };
+}
+
+export function buildSectionsFromDrafts(
+  venueType: VenueType,
+  drafts: SectionDraft[],
+  idFor: (index: number) => string,
+): EventSection[] {
+  const { specs } = buildLayoutSpecs(venueType, drafts);
+  const sections = drafts.map((draft, index): EventSection => ({
+    id: idFor(index),
+    name: draft.name.trim(),
+    order: index + 1,
+    cameraPosition: { x: 0, y: 0, z: 0 },
+    cameraTarget: { x: 0, y: 0, z: 0 },
+    priceFrom: draft.price,
+    layoutSpec: specs[index],
+  }));
+  const layout = layoutVenue(venueType, sections);
+  sections.forEach((section) => {
+    const geometry = layout.sections.get(section.id);
+    if (!geometry) return;
+    const camera = sectionCameraPlacement(geometry, venueType);
+    section.cameraPosition = camera.position;
+    section.cameraTarget = camera.target;
+  });
+  return sections;
 }

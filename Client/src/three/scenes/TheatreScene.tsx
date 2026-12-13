@@ -1,5 +1,8 @@
 import { SectionStands } from "../SectionStands";
+import { useVenueLayout } from "../hooks/useSectionLayout";
+import { venueScaleOf } from "../../lib/venueGeometry";
 import type { VenueSceneProps } from "../venueSceneRegistry";
+import { TheatreSeatBlocks } from "./TheatreSeatBlocks";
 
 const CURTAIN_RED = "#7a1f2b";
 const CURTAIN_RED_DEEP = "#5d1721";
@@ -16,11 +19,16 @@ export function TheatreScene({
   onSelectSection,
   showLabels,
 }: VenueSceneProps) {
+  const venueScale = venueScaleOf(sections);
+  const layout = useVenueLayout(sections, "THEATRE");
   return (
-    <group>
-      <color attach="background" args={["#0b0705"]} />
-      <fogExp2 attach="fog" args={["#120a06", 0.02]} />
+    <>
+      <color attach="background" args={["#100d13"]} />
+      <fogExp2 attach="fog" args={["#120a06", 0.012]} />
+      <group scale={[venueScale, 1, venueScale]}>
+      <hemisphereLight intensity={0.68} color="#e8d4bc" groundColor="#17151b" />
       <ambientLight intensity={0.34} color="#e8c9a0" />
+      <directionalLight position={[0, 16, 16]} intensity={1.15} color="#d8e4ef" />
       <spotLight
         position={[0, 9.5, -2]}
         angle={0.62}
@@ -137,7 +145,7 @@ export function TheatreScene({
       ))}
 
       {/* Warm central chandelier, kept lightweight with shared geometry/materials. */}
-      <group position={[0, 8.6, 2.4]}>
+      <group position={[0, 8.6, 2.4]} scale={[0.45, 0.45, 0.45]}>
         <mesh position={[0, 0.8, 0]}>
           <cylinderGeometry args={[0.04, 0.04, 1.6, 6]} />
           <meshStandardMaterial color={GOLD} metalness={0.65} roughness={0.35} />
@@ -155,7 +163,7 @@ export function TheatreScene({
             </mesh>
           );
         })}
-        <pointLight intensity={22} distance={18} color="#ffd9a0" />
+        <pointLight intensity={12} distance={14} color="#ffd9a0" />
       </group>
 
       <SectionStands
@@ -166,7 +174,16 @@ export function TheatreScene({
         onSelectSection={onSelectSection}
         interactive
         showLabels={showLabels}
+        surfaceOpacity={0.28}
       />
-    </group>
+      <TheatreSeatBlocks
+        sections={sections}
+        geometries={layout.sections}
+        selectedSectionId={selectedSectionId}
+        interactive={mode === "picker"}
+        onSelect={onSelectSection}
+      />
+      </group>
+    </>
   );
 }

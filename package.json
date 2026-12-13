@@ -1,41 +1,24 @@
 {
-  "name": "event-ticket-booking-system",
-  "version": "1.0.0",
+  "name": "ticket-booking-system",
   "private": true,
-  "type": "module",
+  "engines": {
+    "node": ">=22.12.0 <25"
+  },
   "scripts": {
-    "dev": "tsx watch src/server.ts",
-    "build": "tsc -p tsconfig.json",
-    "db:generate": "prisma generate",
-    "db:push": "prisma db push",
-    "db:seed": "tsx prisma/seed.ts",
-    "db:validate": "prisma validate",
-    "start": "node dist/server.js",
-    "test": "vitest run src --exclude Client/**",
-    "test:contract": "bun test --timeout 30000 tests/integration/kata-contract.test.ts"
-  },
-  "dependencies": {
-    "@prisma/adapter-neon": "6.12.0",
-    "@prisma/client": "6.12.0",
-    "bcryptjs": "^3.0.2",
-    "dotenv": "^17.2.3",
-    "express": "^5.1.0",
-    "express-rate-limit": "^8.2.0",
-    "jsonwebtoken": "^9.0.2",
-    "socket.io": "^4.8.4",
-    "ws": "^8.23.2",
-    "zod": "^4.1.12"
-  },
-  "devDependencies": {
-    "@types/express": "^5.0.5",
-    "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^24.10.1",
-    "@types/supertest": "^6.0.3",
-    "@types/ws": "^8.18.1",
-    "prisma": "6.12.0",
-    "supertest": "^7.1.4",
-    "tsx": "^4.20.6",
-    "typescript": "^5.9.3",
-    "vitest": "^4.0.13"
+    "dev": "npm --prefix Server run dev",
+    "dev:backend": "npm --prefix Server run dev",
+    "dev:client": "npm --prefix Client run dev",
+    "build": "npm --prefix Server run build",
+    "build:backend": "npm --prefix Server run build",
+    "build:client": "npm --prefix Client run build",
+    "start": "npm --prefix Server run start",
+    "test": "npm --prefix Server run test",
+    "test:backend": "npm --prefix Server run test",
+    "test:contract": "npm --prefix Server run test:contract",
+    "test:client": "npm --prefix Client test",
+    "db:generate": "npm --prefix Server run db:generate",
+    "db:push": "npm --prefix Server run db:push",
+    "db:seed": "npm --prefix Server run db:seed",
+    "db:validate": "npm --prefix Server run db:validate"
   }
 }

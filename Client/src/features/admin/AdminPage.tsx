@@ -9,10 +9,11 @@ import { z } from "zod";
 import { apiClient, useMocks } from "../../api/client";
 import { formatCurrency } from "../../lib/format";
 import {
-  autoSectionNames,
-  deriveSeatingPlan,
-  layoutVenue,
-  sectionCameraPlacement,
+  SECTION_LIMITS,
+  buildSectionsFromDrafts,
+  defaultSectionDrafts,
+  validateSectionDrafts,
+  type SectionDraft,
 } from "../../lib/venueGeometry";
 import type { EventSummary, VenueType } from "../events/types";
 import { useToast } from "../../app/Providers";
@@ -67,6 +68,7 @@ export function AdminPage() {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors },
   } = useForm<CreateEventValues>({
     resolver: zodResolver(createEventSchema),
@@ -91,30 +93,67 @@ export function AdminPage() {
   const totalSeats = Number(values.totalSeats) || 2;
   const assigned = values.seatingMode === "ASSIGNED";
 
-  // Live layout preview from the exact same engine the picker uses.
-  const plan = useMemo(
-    () => deriveSeatingPlan(venueType, sectionCount, totalSeats),
-    [venueType, sectionCount, totalSeats],
+  const ticketPrice = Number(values.ticketPrice) || 1000;
+
+  // Section table. Starts as an even, exact split of the total across the
+  // sections; any edit makes it a custom setup (kept until the structure or
+  // the total is changed from the form fields).
+  const structureKey = `${venueType}|${sectionCount}`;
+  const [custom, setCustom] = useState<{ key: string; drafts: SectionDraft[] } | null>(null);
+  const autoDrafts = useMemo(
+    () => defaultSectionDrafts(venueType, sectionCount, totalSeats, ticketPrice),
+    [venueType, sectionCount, totalSeats, ticketPrice],
+  );
+  const customSum = custom ? custom.drafts.reduce((sum, d) => sum + (Number(d.seats) || 0), 0) : 0;
+  const usingCustom = !!custom && custom.key === structureKey && customSum === totalSeats;
+  const drafts = usingCustom ? custom!.drafts : autoDrafts;
+  const draftTotal = drafts.reduce((sum, d) => sum + (Number(d.seats) || 0), 0);
+  const issues = useMemo(() => validateSectionDrafts(drafts), [drafts]);
+  const issuesByIndex = useMemo(() => {
+    const map = new Map<number, string>();
+    issues.forEach((issue) => {
+      if (!map.has(issue.index)) map.set(issue.index, issue.message);
+    });
+    return map;
+  }, [issues]);
+
+  function updateDraft(index: number, patch: Partial<SectionDraft>) {
+    const next = drafts.map((draft, i) => (i === index ? { ...draft, ...patch } : draft));
+    setCustom({ key: structureKey, drafts: next });
+    const sum = next.reduce((total, d) => total + (Number(d.seats) || 0), 0);
+    // The total field always shows what the sections really add up to.
+    setValue("totalSeats", sum, { shouldValidate: true });
+  }
+
+  function rebalance() {
+    setCustom(null);
+  }
+
+  // Keep the 3D preview safe while the admin is mid-edit (empty / zero cells).
+  const previewDrafts = useMemo<SectionDraft[]>(
+    () =>
+      drafts.map((draft, index) => {
+        const seatsPerRow = Math.min(
+          SECTION_LIMITS.maxSeatsPerRow,
+          Math.max(1, Math.round(Number(draft.seatsPerRow) || 1)),
+        );
+        return {
+          name: draft.name.trim() || `Section ${index + 1}`,
+          seats: Math.max(1, Math.round(Number(draft.seats) || 1)),
+          seatsPerRow,
+          price: Number(draft.price) > 0 ? Number(draft.price) : ticketPrice,
+        };
+      }),
+    [drafts, ticketPrice],
   );
 
   const previewEvent = useMemo<EventSummary>(() => {
-    const names = autoSectionNames(venueType, sectionCount, plan.sectionsByTier);
-    const sections = names.map((name, index) => ({
-      id: `preview-sec-${index + 1}`,
-      name,
-      order: index + 1,
-      cameraPosition: { x: 0, y: 0, z: 0 },
-      cameraTarget: { x: 0, y: 0, z: 0 },
-      priceFrom: Number(values.ticketPrice) || 1000,
-    }));
-    const layout = layoutVenue(venueType, sections, plan);
-    sections.forEach((section) => {
-      const geometry = layout.sections.get(section.id);
-      if (!geometry) return;
-      const camera = sectionCameraPlacement(geometry);
-      section.cameraPosition = camera.position;
-      section.cameraTarget = camera.target;
-    });
+    const sections = buildSectionsFromDrafts(
+      venueType,
+      previewDrafts,
+      (index) => `preview-sec-${index + 1}`,
+    );
+    const previewTotal = previewDrafts.reduce((sum, d) => sum + d.seats, 0);
     return {
       id: "preview-event",
       eventCode: "PREVIEW",
@@ -122,8 +161,8 @@ export function AdminPage() {
       venue: values.venueName || "Preview venue",
       category: values.category,
       dateTime: Date.parse(values.dateTime) ? values.dateTime : new Date().toISOString(),
-      ticketPrice: Number(values.ticketPrice) || 1000,
-      seatsAvailable: assigned ? plan.actualTotalSeats : totalSeats,
+      ticketPrice,
+      seatsAvailable: previewTotal,
       seatingMode: assigned ? "ASSIGNED" : "GENERAL_ADMISSION",
       imageUrl: "",
       venueDetails: {
@@ -136,11 +175,15 @@ export function AdminPage() {
       layout: { modelUrl: null },
       sections,
     };
-  }, [venueType, sectionCount, plan, values.name, values.venueName, values.venueCity,
-      values.venueAddress, values.category, values.dateTime, values.ticketPrice,
-      assigned, totalSeats]);
+  }, [venueType, previewDrafts, values.name, values.venueName, values.venueCity,
+      values.venueAddress, values.category, values.dateTime, ticketPrice, assigned]);
 
   const onSubmit = handleSubmit(async (form) => {
+    if (issues.length > 0) {
+      const first = issues[0];
+      showToast(`Section ${first.index + 1} (${drafts[first.index].name || "unnamed"}): ${first.message}`);
+      return;
+    }
     setSubmitting(true);
     try {
       const event = await apiClient.admin.createEvent({
@@ -155,29 +198,23 @@ export function AdminPage() {
           address: form.venueAddress,
           venueType: form.venueType,
         },
-        sectionCount: form.sectionCount,
-        totalSeats: form.totalSeats,
+        sectionCount: drafts.length,
+        totalSeats: draftTotal,
+        sections: drafts.map((draft) => ({
+          name: draft.name.trim(),
+          seats: Number(draft.seats),
+          seatsPerRow: Number(draft.seatsPerRow),
+          price: Number(draft.price),
+        })),
       });
       setCreatedEventId(event.id);
-      showToast(`"${event.name}" is live with ${event.seatsAvailable.toLocaleString("en-IN")} seats.`);
+      showToast(`"${event.name}" is live with ${draftTotal.toLocaleString("en-IN")} seats in ${drafts.length} sections.`);
     } catch (error) {
       showToast((error as ApiError).message ?? "Could not create the event.");
     } finally {
       setSubmitting(false);
     }
   });
-
-  const activeTiers = plan.sectionsByTier.filter((count) => count > 0);
-  const tierSummary = plan.sectionsByTier
-    .map((sectionsInTier, tier) =>
-      sectionsInTier === 0
-        ? null
-        : `${sectionsInTier} × (${plan.rowsByTier[tier]} rows · ${plan.seatsPerRowByTier[tier]} seats/row)`,
-    )
-    .filter(Boolean)
-    .join("  +  ");
-  const matchesTarget =
-    Math.abs(plan.actualTotalSeats - totalSeats) <= Math.max(2, totalSeats * 0.02);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8" data-testid="admin-page">
@@ -314,21 +351,109 @@ export function AdminPage() {
               </Field>
             </div>
             <p id="seating-plan-summary" className="mt-3 rounded-brutal border border-ink/25 bg-primary/5 px-3 py-2 text-xs leading-relaxed text-ink/75">
-              <span className="font-bold text-ink/80">
-                {activeTiers.length} tier{activeTiers.length === 1 ? "" : "s"}
+              <span className="font-bold text-ink">
+                {draftTotal.toLocaleString("en-IN")} {assigned ? "seats" : "tickets"}
+              </span>{" "}
+              across{" "}
+              <span className="font-bold text-ink">
+                {drafts.length} {assigned ? "section" : "zone"}{drafts.length === 1 ? "" : "s"}
               </span>
-              {" · "}
-              {tierSummary}
+              {" · "}from {formatCurrency(Math.min(...drafts.map((d) => Number(d.price) || ticketPrice)))}
               <br />
               <span className="text-ink/70">
-                Closest buildable layout:{" "}
-                <span className="font-bold text-ink">
-                  {plan.actualTotalSeats.toLocaleString("en-IN")} seats
-                </span>{" "}
-                ({matchesTarget ? "matches your target" : `nearest to ${totalSeats.toLocaleString("en-IN")}`})
-                {" · "}from {formatCurrency(Number(values.ticketPrice) || 0)}
+                {usingCustom
+                  ? "Custom setup — edit any section below; the total follows."
+                  : "Split evenly across sections. Edit any section below to customise."}
               </span>
             </p>
+          </div>
+
+          <div className="border-t border-ink/25 pt-4" data-testid="section-setup">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-ink/80">
+                Section setup
+              </p>
+              {usingCustom && (
+                <button
+                  type="button"
+                  onClick={rebalance}
+                  data-testid="rebalance-sections"
+                  className="rounded-brutal border border-ink/25 px-2 py-1 text-[11px] font-semibold text-ink/80 hover:bg-primary/10"
+                >
+                  Re-split evenly
+                </button>
+              )}
+            </div>
+            <div className="max-h-80 overflow-auto rounded-brutal border border-ink/25">
+              <table className="w-full min-w-[420px] text-xs">
+                <thead className="sticky top-0 bg-surface text-left text-[10px] uppercase tracking-wider text-ink/70">
+                  <tr>
+                    <th className="px-2 py-1.5">#</th>
+                    <th className="px-2 py-1.5">Name</th>
+                    <th className="px-2 py-1.5">{assigned ? "Seats" : "Tickets"}</th>
+                    <th className="px-2 py-1.5">Per row</th>
+                    <th className="px-2 py-1.5">Rows</th>
+                    <th className="px-2 py-1.5">Price ₹</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {drafts.map((draft, index) => {
+                    const rows = Math.ceil((Number(draft.seats) || 0) / Math.max(1, Number(draft.seatsPerRow) || 1));
+                    const issue = issuesByIndex.get(index);
+                    return (
+                      <tr key={index} className="border-t border-ink/15 align-top">
+                        <td className="px-2 py-1.5 text-ink/60">{index + 1}</td>
+                        <td className="px-2 py-1">
+                          <input
+                            aria-label={`Section ${index + 1} name`}
+                            value={draft.name}
+                            onChange={(e) => updateDraft(index, { name: e.target.value })}
+                            className="input-base !px-2 !py-1"
+                          />
+                          {issue && (
+                            <span role="alert" className="mt-0.5 block text-[10px] text-danger">
+                              {issue}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-2 py-1">
+                          <input
+                            aria-label={`Section ${index + 1} seats`}
+                            type="number"
+                            min={1}
+                            value={draft.seats}
+                            onChange={(e) => updateDraft(index, { seats: e.target.value === "" ? 0 : Number(e.target.value) })}
+                            className="input-base w-20 !px-2 !py-1"
+                          />
+                        </td>
+                        <td className="px-2 py-1">
+                          <input
+                            aria-label={`Section ${index + 1} seats per row`}
+                            type="number"
+                            min={1}
+                            max={SECTION_LIMITS.maxSeatsPerRow}
+                            value={draft.seatsPerRow}
+                            onChange={(e) => updateDraft(index, { seatsPerRow: e.target.value === "" ? 0 : Number(e.target.value) })}
+                            className="input-base w-16 !px-2 !py-1"
+                          />
+                        </td>
+                        <td className="px-2 py-2 text-ink/70">{rows}</td>
+                        <td className="px-2 py-1">
+                          <input
+                            aria-label={`Section ${index + 1} price`}
+                            type="number"
+                            min={1}
+                            value={draft.price}
+                            onChange={(e) => updateDraft(index, { price: e.target.value === "" ? 0 : Number(e.target.value) })}
+                            className="input-base w-24 !px-2 !py-1"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <div className="border-t border-ink/25 pt-4">

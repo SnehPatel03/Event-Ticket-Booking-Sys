@@ -14,7 +14,7 @@ function VenuePoster({ name }: { name: string }) {
   return (
     <div className="flex h-full w-full items-center justify-center bg-surface">
       <div className="flex flex-col items-center gap-3">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-teal-400/30 border-t-teal-300" />
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-ink/20 border-t-primary" />
         <p className="text-xs font-medium tracking-wide text-ink/80">Loading {name}…</p>
       </div>
     </div>
@@ -56,16 +56,24 @@ export function EventDetailPage() {
   const priceFrom = Math.min(...event.sections.map((s) => s.priceFrom), event.ticketPrice);
 
   return (
-    <div className="relative">
-      {/* 3D backdrop */}
-      <div className="absolute inset-0 h-[78vh]">
+    <div className="mx-auto max-w-7xl px-4 pb-14 pt-6 sm:px-6">
+      {/* Framed venue preview keeps the 3D scene in the same visual system as the page. */}
+      <div className="relative h-[clamp(20rem,42vw,34rem)] min-h-[20rem] overflow-hidden rounded-brutal border-[3px] border-ink bg-paper shadow-brutal-card">
         <Suspense fallback={<VenuePoster name={event.venueDetails.name} />}>
           <VenueCanvas event={event} mode="backdrop" />
         </Suspense>
+        <div className="pointer-events-none absolute left-5 top-5 border-2 border-ink bg-primary px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-ink shadow-brutal sm:left-7 sm:top-7">
+          Venue preview
+        </div>
+        {event.venueDetails.venueType === "AUDITORIUM" && (
+          <div className="pointer-events-none absolute bottom-4 right-4 border-2 border-ink bg-white px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-ink shadow-brutal">
+            Drag to rotate
+          </div>
+        )}
       </div>
 
       {/* Content */}
-      <div className="relative mx-auto max-w-5xl px-4 pt-[46vh] pb-14">
+      <div className="relative mx-auto -mt-10 max-w-5xl px-2 sm:px-4">
         <div className="rounded-brutal border-[3px] border-ink bg-paper p-7 shadow-brutal">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -110,7 +118,7 @@ export function EventDetailPage() {
               All events
             </Link>
             <p className="ml-auto max-w-xs text-right text-[11px] leading-relaxed text-ink/60">
-              Explore the venue behind you — drag to orbit the live 3D model of{" "}
+              Drag the preview to explore the 3D model of{" "}
               {event.venueDetails.name}.
             </p>
           </div>

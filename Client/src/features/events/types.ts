@@ -8,6 +8,18 @@ export interface Vec3 {
   z: number;
 }
 
+/** Persisted per-section geometry used to rebuild an admin-configured venue. */
+export interface SectionLayoutSpec {
+  /** Seating ring: 0 = lower/front, 1 = upper. */
+  tier: number;
+  rows: number;
+  seatsPerRow: number;
+  /** Exact capacity; the final row may be partial. */
+  seatCount: number;
+  /** Scale applied to venue footprint to preserve seat spacing. */
+  radiusScale: number;
+}
+
 export interface EventSection {
   id: string;
   name: string;
@@ -15,6 +27,7 @@ export interface EventSection {
   cameraPosition: Vec3;
   cameraTarget: Vec3;
   priceFrom: number;
+  layoutSpec?: SectionLayoutSpec | null;
 }
 
 export interface EventSummary {

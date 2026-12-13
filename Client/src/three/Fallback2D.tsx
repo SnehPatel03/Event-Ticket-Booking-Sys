@@ -32,7 +32,22 @@ export function Fallback2D({ sectionName, seats, selectedIds, onToggleSeat }: Fa
 
   const seatSize = 26;
   const gap = 6;
-  const width = Math.max(...rows.map(([, rowSeats]) => rowSeats.length), 1) * (seatSize + gap) + 60;
+  // Use a reduction instead of spreading a potentially large seat list into
+  // Math.max, which can exceed the browser's function argument limit.
+  const maxSeatsPerRow = rows.reduce(
+    (max, [, rowSeats]) => Math.max(max, rowSeats.length),
+    1,
+  );
+  const width = maxSeatsPerRow * (seatSize + gap) + 60;
+  const height = Math.max(rows.length * (seatSize + gap) + 40, 80);
+
+  if (seats.length === 0) {
+    return (
+      <div className="flex h-full w-full items-center justify-center bg-paper p-6 text-center" data-testid="fallback-2d">
+        <p className="text-sm font-semibold text-ink/70">No seats are available in this section.</p>
+      </div>
+    );
+  }
 
   const colorFor = (seat: Seat) => {
     if (selectedIds.includes(seat.eventSeatId)) return SEAT_COLORS_CSS.selected;
@@ -50,7 +65,7 @@ export function Fallback2D({ sectionName, seats, selectedIds, onToggleSeat }: Fa
         role="group"
         aria-label={`Seat map for ${sectionName}`}
         width={width}
-        height={rows.length * (seatSize + gap) + 40}
+        height={height}
         className="max-w-full"
       >
         {rows.map(([rowLabel, rowSeats], rowIndex) => (

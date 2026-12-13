@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { mockDb } from "./mockDb";
-import { deriveSeatingPlan } from "../lib/venueGeometry";
+import {
+  defaultSectionDrafts,
+  layoutVenue,
+  validateSectionDrafts,
+} from "../lib/venueGeometry";
 import { ApiError } from "../lib/apiError";
 
 /**
@@ -39,10 +43,9 @@ describe("mockDb.adminCreateEvent", () => {
 
   it("creates an event whose layout matches the admin's numbers", async () => {
     const event = await mockDb.adminCreateEvent(stadiumInput);
-    const plan = deriveSeatingPlan("STADIUM", 16, 1800);
 
     expect(event.sections.length).toBe(16);
-    // The full venue matches the plan; seatsAvailable counts unsold seats.
+    // The venue holds EXACTLY the seats the admin asked for.
     let totalGenerated = 0;
     let totalAvailable = 0;
     for (const section of event.sections) {
@@ -50,7 +53,7 @@ describe("mockDb.adminCreateEvent", () => {
       totalGenerated += seats.length;
       totalAvailable += seats.filter((seat) => seat.status === "AVAILABLE").length;
     }
-    expect(totalGenerated).toBe(plan.actualTotalSeats);
+    expect(totalGenerated).toBe(1800);
     expect(event.seatsAvailable).toBe(totalAvailable);
     expect(event.venueDetails.venueType).toBe("STADIUM");
     expect(event.sections[0].name).toMatch(/^Section 10/);
@@ -138,5 +141,63 @@ describe("mockDb.adminCreateEvent", () => {
         },
       );
     }
+  });
+
+  it("builds exactly the sections the admin configured (names, seats, price)", async () => {
+    const drafts = [
+      { name: "VIP Pit", seats: 50, seatsPerRow: 10, price: 9000 },
+      { name: "North Stand", seats: 123, seatsPerRow: 12, price: 3000 },
+      { name: "South Stand", seats: 77, seatsPerRow: 11, price: 2500 },
+    ];
+    const event = await mockDb.adminCreateEvent({
+      ...stadiumInput,
+      sectionCount: 3,
+      totalSeats: 250,
+      sections: drafts,
+    });
+    expect(event.sections.map((s) => s.name)).toEqual(["VIP Pit", "North Stand", "South Stand"]);
+    expect(event.sections.map((s) => s.priceFrom)).toEqual([9000, 3000, 2500]);
+
+    for (let i = 0; i < drafts.length; i += 1) {
+      const seats = await mockDb.getSectionSeats(event.id, event.sections[i].id);
+      expect(seats.length).toBe(drafts[i].seats); // partial last row included
+      expect(new Set(seats.map((s) => `${s.rowLabel}${s.seatNumber}`)).size).toBe(seats.length);
+    }
+  });
+
+  it("saves each section's layout so the customer 3D view rebuilds the same venue", async () => {
+    const event = await mockDb.adminCreateEvent({ ...stadiumInput, sectionCount: 12, totalSeats: 3000 });
+    event.sections.forEach((section) => {
+      expect(section.layoutSpec).toBeTruthy();
+      expect(section.layoutSpec!.seatCount).toBeGreaterThan(0);
+    });
+    const layout = layoutVenue("STADIUM", event.sections);
+    event.sections.forEach((section) => {
+      const geometry = layout.sections.get(section.id)!;
+      expect(geometry.rows).toBe(section.layoutSpec!.rows);
+      expect(geometry.seatsPerRow).toBe(section.layoutSpec!.seatsPerRow);
+      expect(geometry.seatCount).toBe(section.layoutSpec!.seatCount);
+    });
+  });
+
+  it("rejects invalid per-section setups", async () => {
+    const bad = [
+      { name: "A", seats: 0, seatsPerRow: 10, price: 100 },
+      { name: "A", seats: 20, seatsPerRow: 10, price: 100 },
+    ];
+    await expect(
+      mockDb.adminCreateEvent({ ...stadiumInput, sectionCount: 2, totalSeats: 20, sections: bad }),
+    ).rejects.toBeInstanceOf(ApiError);
+    expect(validateSectionDrafts(bad).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("defaultSectionDrafts", () => {
+  it("splits the total exactly, spreading the remainder", () => {
+    const drafts = defaultSectionDrafts("STADIUM", 7, 1000, 2000);
+    expect(drafts).toHaveLength(7);
+    expect(drafts.reduce((sum, d) => sum + d.seats, 0)).toBe(1000);
+    expect(Math.max(...drafts.map((d) => d.seats)) - Math.min(...drafts.map((d) => d.seats))).toBeLessThanOrEqual(1);
+    expect(validateSectionDrafts(drafts)).toEqual([]);
   });
 });

@@ -139,12 +139,12 @@ export function DetailsStep({ event, onCompleted }: DetailsStepProps) {
         </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-brutal border border-ink/25 bg-primary/5 p-4">
+      <div className="flex items-center justify-between rounded-brutal border-2 border-ink bg-primary/15 p-4 shadow-brutal">
         <div>
-          <p className="text-xs uppercase tracking-widest text-ink/80">Starting from</p>
-          <p className="text-xl font-bold text-ink">
+          <p className="text-xs font-bold uppercase tracking-widest text-ink">Starting from</p>
+          <p className="mt-0.5 text-2xl font-black text-ink">
             {formatCurrency(Math.min(...event.sections.map((s) => s.priceFrom), event.ticketPrice))}
-            <span className="ml-1 text-sm font-medium text-ink/70">/ ticket</span>
+            <span className="ml-1 text-sm font-bold text-ink">/ ticket</span>
           </p>
         </div>
         <button

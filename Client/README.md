@@ -14,11 +14,21 @@ npm run dev
 
 ## Key routes
 
+- `/` public landing page
 - `/events` event list
 - `/events/:eventId` event page with a live 3D venue backdrop
 - `/events/:eventId/book` booking wizard (details → seats → review → confirm)
 - `/bookings/:bookingId/confirmed` ticket confirmation
 - `/dev/venue` scene preview for stadium, auditorium and theatre mocks
+- `/admin` event setup and management (admin account required)
+
+## Admin: building an event's venue
+
+Open `/admin` and create an event. Choose the venue type, capacity, section
+count, then edit each section's name, seat count, seats per row, and price in
+the Section setup table. The total follows section capacity edits, and the live
+3D preview uses the same saved geometry customers see when they select seats.
+Section layout specs and starting prices are stored on each section by the API.
 
 ## Rules encoded in the client
 

@@ -103,12 +103,12 @@ export function makeScreenTexture(title: string, subtitle: string): THREE.Canvas
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
   const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-  gradient.addColorStop(0, "#0b2545");
-  gradient.addColorStop(0.55, "#0e3a52");
-  gradient.addColorStop(1, "#115e63");
+  gradient.addColorStop(0, "#171716");
+  gradient.addColorStop(0.55, "#292720");
+  gradient.addColorStop(1, "#433b2a");
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = "rgba(94,234,212,0.35)";
+  ctx.strokeStyle = "rgba(255,210,63,0.32)";
   ctx.lineWidth = 3;
   for (let i = 0; i < 9; i += 1) {
     ctx.beginPath();
@@ -117,7 +117,7 @@ export function makeScreenTexture(title: string, subtitle: string): THREE.Canvas
     ctx.stroke();
   }
   ctx.textAlign = "center";
-  ctx.fillStyle = "#5eead4";
+  ctx.fillStyle = "#ffd23f";
   ctx.font = "700 92px Inter, system-ui, sans-serif";
   ctx.fillText(title, canvas.width / 2, 226);
   ctx.fillStyle = "rgba(248,250,252,0.85)";

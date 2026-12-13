@@ -43,7 +43,10 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
 
   const [keyboardFocusId, setKeyboardFocusId] = useState<string | null>(null);
   const [blockedSeat, setBlockedSeat] = useState<{ seatId: string; at: number } | null>(null);
-  const [use2D, setUse2D] = useState(!hasWebGlSupport());
+  const [viewMode, setViewMode] = useState<"3D" | "2D">(() =>
+    hasWebGlSupport() ? "3D" : "2D",
+  );
+  const use2D = viewMode === "2D";
   const containerRef = useRef<HTMLDivElement>(null);
   const restoredRef = useRef(false);
 
@@ -174,11 +177,27 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
         ref={containerRef}
         tabIndex={0}
         role="application"
-        aria-label="3D seat picker. Use arrow keys to move between seats, Enter to select, Escape to go back."
+        aria-label={`${viewMode} seat picker. Use arrow keys to move between seats, Enter to select, Escape to go back.`}
+        data-view-mode={viewMode.toLowerCase()}
         className="relative h-[68vh] min-h-[460px] overflow-hidden rounded-brutal border border-ink/25 outline-none focus-visible:ring-2 focus-visible:ring-teal-300/60"
       >
         {use2D ? (
-          section && seats.length > 0 ? (
+          section && seatsQuery.isLoading ? (
+            <div className="flex h-full items-center justify-center text-sm font-semibold text-ink/70">
+              Loading seats…
+            </div>
+          ) : section && seatsQuery.isError ? (
+            <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+              <p className="text-sm font-semibold text-ink">Could not load this section’s seat map.</p>
+              <button
+                type="button"
+                onClick={() => void seatsQuery.refetch()}
+                className="rounded-brutal border-2 border-ink bg-surface px-3 py-1.5 text-sm font-bold shadow-brutal"
+              >
+                Try again
+              </button>
+            </div>
+          ) : section && seats.length > 0 ? (
             <Fallback2D
               sectionName={section.name}
               seats={seats}
@@ -189,7 +208,7 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
             <div className="flex h-full items-center justify-center text-sm text-ink/70">
               {level === "OVERVIEW"
                 ? "Pick a section to see its 2D seat map."
-                : "Loading seats…"}
+                : "No seats are available in this section."}
             </div>
           )
         ) : (
@@ -217,8 +236,19 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
               />
             )}
             {level === "SECTION" && seats.length > 0 && <RowLabels seats={seats} />}
-            {hoveredSeat && level === "SECTION" && <SeatTooltip seat={hoveredSeat} />}
+            {hoveredSeat && level === "SECTION" && (
+              <SeatTooltip
+                seat={hoveredSeat}
+                selected={selection.isSelected(hoveredSeat.eventSeatId)}
+                limitReached={selection.remaining === 0}
+              />
+            )}
           </VenueCanvas>
+        )}
+        {!use2D && event.venueDetails.venueType === "AUDITORIUM" && level === "OVERVIEW" && (
+          <div className="pointer-events-none absolute bottom-3 right-3 border-2 border-ink bg-white px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-wider text-ink shadow-brutal">
+            Drag to rotate
+          </div>
         )}
 
         {/* Top-left: breadcrumb + back */}
@@ -249,7 +279,7 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
           </span>
           <button
             type="button"
-            onClick={() => setUse2D((v) => !v)}
+            onClick={() => setViewMode((mode) => mode === "2D" ? "3D" : "2D")}
             className="rounded-brutal border border-ink/25 bg-paper/70 px-2.5 py-1.5 text-[11px] font-semibold text-ink/75  transition-colors hover:text-ink/80"
           >
             {use2D ? "3D view" : "2D map"}
@@ -258,8 +288,8 @@ export function SeatStep({ event, onContinue }: SeatStepProps) {
         </div>
 
         {/* Right: minimap */}
-        {(level === "OVERVIEW" || level === "SECTION") && (
-          <div className="absolute bottom-28 right-3 hidden md:block">
+        {use2D && level === "OVERVIEW" && (
+          <div className="absolute bottom-20 right-2 md:bottom-28 md:right-3">
             <SectionPicker event={event} soldOutSectionIds={soldOutSectionIds} />
           </div>
         )}
@@ -377,8 +407,11 @@ export function GAOverviewStep({ event, onContinue }: SeatStepProps) {
           mode="picker"
           onSelectSection={setHighlightedSectionId}
         />
-        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-ink/25 bg-paper/70 px-4 py-1.5 text-xs text-ink/75 ">
-          General admission — first come, first served. Explore the venue while you decide.
+        <div className="pointer-events-none absolute bottom-3 left-3 border-2 border-ink bg-primary px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-ink shadow-brutal">
+          General admission · First come, first served
+        </div>
+        <div className="pointer-events-none absolute bottom-3 right-3 border-2 border-ink bg-white px-2.5 py-1.5 font-mono text-[9px] font-bold uppercase tracking-wider text-ink shadow-brutal">
+          Drag to rotate
         </div>
       </div>
       <div className="space-y-3">
@@ -409,7 +442,7 @@ export function GAOverviewStep({ event, onContinue }: SeatStepProps) {
         <div className="rounded-brutal border border-ink/25 bg-primary/5 p-4">
           <p className="text-xs uppercase tracking-widest text-ink/80">Summary</p>
           <p className="mt-1 text-sm text-ink/75">
-            {quantity} × {formatCurrency(event.ticketPrice)} general admission
+            {quantity} × {formatCurrency(highlighted?.priceFrom ?? event.ticketPrice)} general admission
             {highlighted ? ` · ${highlighted.name} area` : ""}
           </p>
           <button

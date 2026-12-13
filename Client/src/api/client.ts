@@ -2,15 +2,17 @@ import { mockDb } from "../mocks/mockDb";
 import type { AuthUser } from "../store/auth";
 import { useAuthStore } from "../store/auth";
 
-import type { EventSummary } from "../features/events/types";
+import type { EventSummary, SectionLayoutSpec } from "../features/events/types";
 import type { Booking, Hold, Seat } from "../features/booking/types";
 import { ApiError, type ApiErrorBody } from "../lib/apiError";
 import {
-  autoSectionNames,
+  buildSectionsFromDrafts,
+  defaultSectionDrafts,
   deriveSeatingPlan,
   layoutSectionSeats,
   layoutVenue,
-  sectionCameraPlacement,
+  validateSectionDrafts,
+  type SectionDraft,
   type SeatingPlan,
 } from "../lib/venueGeometry";
 import type { VenueType } from "../features/events/types";
@@ -89,6 +91,22 @@ function getVenueType(raw: BackendEvent): VenueType {
   return "STADIUM";
 }
 
+function asLayoutSpec(value: unknown): SectionLayoutSpec | null {
+  if (!value || typeof value !== "object") return null;
+  const spec = value as Record<string, unknown>;
+  const rows = Number(spec.rows);
+  const seatsPerRow = Number(spec.seatsPerRow);
+  const seatCount = Number(spec.seatCount);
+  if (!(rows > 0 && seatsPerRow > 0 && seatCount > 0)) return null;
+  return {
+    tier: Number(spec.tier) || 0,
+    rows,
+    seatsPerRow,
+    seatCount,
+    radiusScale: Number(spec.radiusScale) || 1,
+  };
+}
+
 function normalizeEvent(raw: BackendEvent): EventSummary {
   const venueType = getVenueType(raw);
   const venueDetails = raw.venueDetails ?? {};
@@ -125,6 +143,7 @@ function normalizeEvent(raw: BackendEvent): EventSummary {
       cameraPosition: asVec3(section.cameraPosition, { x: 0, y: 15, z: 25 }),
       cameraTarget: asVec3(section.cameraTarget),
       priceFrom: Number(section.priceFrom ?? minPrice),
+      layoutSpec: asLayoutSpec(section.layoutSpec),
     })),
     published: raw.published ?? true,
     archived: raw.archived ?? false,
@@ -240,13 +259,14 @@ export function createApiClient(options: ApiClientOptions) {
     auth: {
       async login(input: { email: string; password: string }): Promise<AuthResult> {
         if (options.useMocks) {
-          // Mock admins log in with any email starting with "admin".
+          const normalizedEmail = input.email.trim().toLowerCase();
+          const isAdmin = normalizedEmail.startsWith("admin");
           return {
             token: "mock-jwt",
             user: {
               id: "user-1",
               email: input.email,
-              role: input.email.toLowerCase().startsWith("admin") ? "ADMIN" : "USER",
+              role: isAdmin ? "ADMIN" : "USER",
             },
           };
         }
@@ -280,9 +300,36 @@ export function createApiClient(options: ApiClientOptions) {
         venue: { name: string; city: string; address: string; venueType: VenueType };
         sectionCount: number;
         totalSeats: number;
+        sections?: SectionDraft[];
       }): Promise<EventSummary> {
+        const session = useAuthStore.getState();
+        if (!session.token || !session.user) {
+          throw new ApiError(401, {
+            error: { code: "UNAUTHENTICATED", message: "Sign in with an admin account to create events." },
+          });
+        }
+        if (session.user.role !== "ADMIN") {
+          throw new ApiError(403, {
+            error: { code: "FORBIDDEN", message: "Only admins can create events." },
+          });
+        }
         if (options.useMocks) return mockDb.adminCreateEvent(input);
-        const plan = deriveSeatingPlan(input.venue.venueType, input.sectionCount, input.totalSeats);
+        const drafts = input.sections?.length
+          ? input.sections
+          : defaultSectionDrafts(input.venue.venueType, input.sectionCount, input.totalSeats, input.ticketPrice);
+        if (drafts.length < 1 || drafts.length > 40 || drafts.length !== input.sectionCount) {
+          throw new ApiError(400, {
+            error: { code: "VALIDATION_ERROR", message: "Section setup count must match the number of sections." },
+          });
+        }
+        const issues = validateSectionDrafts(drafts);
+        if (issues.length > 0) {
+          const first = issues[0];
+          throw new ApiError(400, {
+            error: { code: "VALIDATION_ERROR", message: `Section ${first.index + 1}: ${first.message}` },
+          });
+        }
+        const totalSeats = drafts.reduce((sum, draft) => sum + draft.seats, 0);
         const venueResponse = await request<{ venue: { id: string } }>("/api/venues", {
           method: "POST",
           body: JSON.stringify({
@@ -300,31 +347,28 @@ export function createApiClient(options: ApiClientOptions) {
             modelUrl: `https://procedural.venux.invalid/${input.venue.venueType.toLowerCase()}.glb`,
           }),
         });
-        const sectionNames = autoSectionNames(input.venue.venueType, input.sectionCount, plan.sectionsByTier);
-        const drafts = sectionNames.map((name, index) => ({
-          id: `draft-section-${index + 1}`,
-          name,
-          order: index + 1,
-          cameraPosition: { x: 0, y: 12, z: 20 },
-          cameraTarget: { x: 0, y: 0, z: 0 },
-          priceFrom: input.ticketPrice,
-        }));
-        const layout = layoutVenue(input.venue.venueType, drafts, plan);
+        const sections = buildSectionsFromDrafts(
+          input.venue.venueType,
+          drafts,
+          (index) => `draft-section-${index + 1}`,
+        );
+        const layout = layoutVenue(input.venue.venueType, sections);
         const createdSections: Array<{ id: string; price: number }> = [];
-        for (let index = 0; index < drafts.length; index += 1) {
-          const draft = drafts[index];
+        for (let index = 0; index < sections.length; index += 1) {
+          const draft = sections[index];
           const geometry = layout.sections.get(draft.id)!;
-          const camera = sectionCameraPlacement(geometry);
           const sectionResponse = await request<{ section: { id: string } }>(`/api/layouts/${layoutResponse.layout.id}/sections`, {
             method: "POST",
             body: JSON.stringify({
               name: draft.name,
               order: draft.order,
-              cameraPosition: camera.position,
-              cameraTarget: camera.target,
+              priceFrom: draft.priceFrom,
+              cameraPosition: draft.cameraPosition,
+              cameraTarget: draft.cameraTarget,
+              layoutSpec: draft.layoutSpec,
             }),
           });
-          createdSections.push({ id: sectionResponse.section.id, price: input.ticketPrice });
+          createdSections.push({ id: sectionResponse.section.id, price: draft.priceFrom });
           if (input.seatingMode === "ASSIGNED") {
             const placements = layoutSectionSeats(geometry);
             for (let start = 0; start < placements.length; start += 500) {
@@ -355,7 +399,7 @@ export function createApiClient(options: ApiClientOptions) {
             venue: input.venue.name,
             venueId: venueResponse.venue.id,
             layoutId: layoutResponse.layout.id,
-            seatsAvailable: input.seatingMode === "ASSIGNED" ? plan.actualTotalSeats : input.totalSeats,
+            seatsAvailable: totalSeats,
           }),
         });
         if (input.seatingMode === "ASSIGNED") {

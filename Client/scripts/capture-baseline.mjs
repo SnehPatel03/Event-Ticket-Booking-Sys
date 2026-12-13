@@ -1,9 +1,11 @@
-import { mkdir } from "node:fs/promises";
+import { copyFile, mkdir } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 
 const baseURL = process.env.BASE_URL ?? "http://127.0.0.1:5173";
 const outputDir = new URL("../screenshots/baseline/", import.meta.url);
+const readmeDir = new URL("../screenshots/readme/", import.meta.url);
 await mkdir(outputDir, { recursive: true });
+await mkdir(readmeDir, { recursive: true });
 
 const browser = await chromium.launch();
 const context = await browser.newContext({
@@ -24,6 +26,7 @@ try {
   await page.getByLabel(/password/i).fill("password123");
   await page.getByRole("button", { name: /sign in/i }).click();
   await page.waitForURL(/events/);
+  await page.getByRole("link", { name: /View VenuX Arena Show/i }).waitFor();
   await capture("events.png");
 
   await page.getByRole("link", { name: /View VenuX Arena Show/i }).click();
@@ -40,9 +43,8 @@ try {
   await page.getByRole("button", { name: /increase quantity/i }).click();
   await page.getByRole("button", { name: /choose seats in 3d/i }).click();
   await capture("seat-overview.png");
+  await page.getByRole("button", { name: "2D map" }).click();
   await page.getByTestId("section-picker").getByRole("button").first().click();
-  const switchTo2d = page.getByRole("button", { name: "2D map" });
-  if (await switchTo2d.count()) await switchTo2d.click();
   await page.getByRole("group", { name: /Seat map for/i }).waitFor();
   await capture("seat-selection.png");
 
@@ -61,8 +63,12 @@ try {
   await page.getByTestId("my-bookings").waitFor();
   await capture("my-bookings.png");
 
-  await page.getByRole("button", { name: "Account menu" }).click();
-  await page.getByRole("button", { name: "Logout" }).click();
+  // Start a fresh session so the admin screenshot doesn't inherit the customer.
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.goto(`${baseURL}/login`);
   await page.getByLabel(/email/i).fill("admin@example.com");
   await page.getByLabel(/password/i).fill("password123");
   await page.getByRole("button", { name: /sign in/i }).click();
@@ -83,6 +89,19 @@ try {
   await page.getByRole("button", { name: /THEATRE/i }).first().click();
   await page.waitForTimeout(1200);
   await capture("dev-theatre.png");
+
+  const readmeScreenshots = [
+    ["events.png", "01-events.png"],
+    ["event-detail.png", "02-event-details.png"],
+    ["seat-overview.png", "03-seat-selection-venue-overview.png"],
+    ["seat-selection.png", "04-seat-selection-map.png"],
+    ["confirmed.png", "05-booking-confirmation.png"],
+    ["my-bookings.png", "06-my-bookings.png"],
+    ["admin.png", "07-admin-event-manager.png"],
+  ];
+  await Promise.all(readmeScreenshots.map(([source, destination]) =>
+    copyFile(new URL(source, outputDir), new URL(destination, readmeDir)),
+  ));
 } finally {
   await context.close();
   await browser.close();

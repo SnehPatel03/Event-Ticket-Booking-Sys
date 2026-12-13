@@ -8,6 +8,7 @@ import { gsap, usePrefersReducedMotion } from "../lib/gsap";
 import type { EventSection, VenueType } from "../features/events/types";
 import type { Seat } from "../features/booking/types";
 import { useBookingViewStore } from "../store/useBookingViewStore";
+import { layoutVenue, sectionCameraPlacement, venueScaleOf } from "../lib/venueGeometry";
 import { getControlsLimits, getOverviewCamera } from "./venueSceneRegistry";
 
 export interface CameraRigProps {
@@ -17,6 +18,8 @@ export interface CameraRigProps {
   focusedSeat: Seat | null;
   /** Backdrop mode disables user input but keeps the slow auto-orbit. */
   allowInput?: boolean;
+  /** Pull the overview camera back to frame the venue in a wide preview. */
+  overviewScale?: number;
 }
 
 interface CameraView {
@@ -31,7 +34,7 @@ const AUTO_ROTATE_SPEED = 0.45;
  * framing), SEAT (first-person with limited look-around). GSAP flights are
  * interruptible: the previous tween is always killed first.
  */
-export function CameraRig({ sections, venueType, focusedSeat, allowInput = true }: CameraRigProps) {
+export function CameraRig({ sections, venueType, focusedSeat, allowInput = true, overviewScale = 1 }: CameraRigProps) {
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
@@ -45,14 +48,15 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true 
     () => sections.find((s) => s.id === selectedSectionId) ?? null,
     [sections, selectedSectionId],
   );
+  const venueScale = useMemo(() => venueScaleOf(sections), [sections]);
 
   const view = useMemo<CameraView>(() => {
     if (level === "SEAT" && focusedSeat) {
       const look = focusedSeat.viewMetadata.lookAt;
       const eye = new THREE.Vector3(
-        focusedSeat.posX,
+        focusedSeat.posX * venueScale,
         focusedSeat.posY + focusedSeat.viewMetadata.eyeHeight,
-        focusedSeat.posZ,
+        focusedSeat.posZ * venueScale,
       );
       // Nudge forward slightly so we sit "in" the seat, not inside its mesh.
       const forward = new THREE.Vector3(look.x, look.y, look.z)
@@ -60,9 +64,42 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true 
         .normalize()
         .multiplyScalar(0.45);
       eye.add(forward);
-      return { position: eye, target: new THREE.Vector3(look.x, look.y, look.z) };
+      return { position: eye, target: new THREE.Vector3(look.x * venueScale, look.y, look.z * venueScale) };
     }
     if (level === "SECTION" && section) {
+      // Rebuild the section camera from the same layout used to draw the seats.
+      // Saved camera coordinates can predate a layout change and put the view
+      // behind walls or curtains.
+      const geometry = layoutVenue(venueType, sections).sections.get(section.id);
+      if (geometry) {
+        if (venueType === "STADIUM") {
+          const radialX = Math.sin(geometry.centerAngle);
+          const radialZ = Math.cos(geometry.centerAngle);
+          const targetRadius = geometry.radiusX + geometry.rows * geometry.rowDepth * 0.5;
+          const target = new THREE.Vector3(
+            radialX * targetRadius,
+            geometry.baseY + geometry.rows * geometry.rowRise * 0.55,
+            radialZ * targetRadius,
+          );
+          const cameraRadius = Math.max(
+            1,
+            geometry.radiusX - geometry.rows * geometry.rowDepth * 0.5 - 7,
+          );
+          const position = new THREE.Vector3(
+            radialX * cameraRadius * venueScale,
+            target.y + 8,
+            radialZ * cameraRadius * venueScale,
+          );
+          target.x *= venueScale;
+          target.z *= venueScale;
+          return { position, target };
+        }
+        const placement = sectionCameraPlacement(geometry, venueType);
+        return {
+          position: new THREE.Vector3(placement.position.x * venueScale, placement.position.y, placement.position.z * venueScale),
+          target: new THREE.Vector3(placement.target.x * venueScale, placement.target.y, placement.target.z * venueScale),
+        };
+      }
       return {
         position: new THREE.Vector3(
           section.cameraPosition.x,
@@ -76,12 +113,15 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true 
         ),
       };
     }
-    const overview = getOverviewCamera(venueType);
+    const overview = getOverviewCamera(venueType, venueScale);
+    const target = new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z);
+    const position = new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z);
+    position.sub(target).multiplyScalar(overviewScale).add(target);
     return {
-      position: new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z),
-      target: new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z),
+      position,
+      target,
     };
-  }, [level, section, focusedSeat, venueType]);
+  }, [level, section, focusedSeat, venueType, overviewScale, sections, venueScale]);
 
   // Seat-view look-around limits around the initial bearing.
   const seatLimits = useMemo(() => {
@@ -108,8 +148,8 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true 
     };
   }, [level, focusedSeat]);
 
-  const overviewLimits = getControlsLimits(venueType, "OVERVIEW");
-  const sectionLimits = getControlsLimits(venueType, "SECTION");
+  const overviewLimits = getControlsLimits(venueType, "OVERVIEW", venueScale);
+  const sectionLimits = getControlsLimits(venueType, "SECTION", venueScale);
 
   useEffect(() => {
     const controls = controlsRef.current;
@@ -183,8 +223,8 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true 
       maxPolarAngle={isSeatView ? seatLimits!.maxPolarAngle : level === "OVERVIEW" ? overviewLimits.maxPolarAngle : sectionLimits.maxPolarAngle}
       minDistance={isSeatView ? seatLimits!.minDistance : level === "OVERVIEW" ? overviewLimits.minDistance : sectionLimits.minDistance}
       maxDistance={isSeatView ? seatLimits!.maxDistance : level === "OVERVIEW" ? overviewLimits.maxDistance : sectionLimits.maxDistance}
-      minAzimuthAngle={isSeatView ? seatLimits!.minAzimuthAngle : -Infinity}
-      maxAzimuthAngle={isSeatView ? seatLimits!.maxAzimuthAngle : Infinity}
+      minAzimuthAngle={isSeatView ? seatLimits!.minAzimuthAngle : level === "OVERVIEW" ? overviewLimits.minAzimuthAngle ?? -Infinity : sectionLimits.minAzimuthAngle ?? -Infinity}
+      maxAzimuthAngle={isSeatView ? seatLimits!.maxAzimuthAngle : level === "OVERVIEW" ? overviewLimits.maxAzimuthAngle ?? Infinity : sectionLimits.maxAzimuthAngle ?? Infinity}
       enableZoom={!isSeatView}
       onStart={() => {
         // Any manual interaction stops the idle auto-rotation.

@@ -18,7 +18,7 @@ import type { Seat } from "../features/booking/types";
 import { useBookingViewStore } from "../store/useBookingViewStore";
 import { CameraRig } from "./CameraRig";
 import { Effects } from "./Effects";
-import { getOverviewCamera, getSceneForVenueType } from "./venueSceneRegistry";
+import { getOverviewCamera, getSceneForVenueType, venueScaleOf } from "./venueSceneRegistry";
 import { QualityMonitor, qualityDprRange, useQualityStore } from "./hooks/useAdaptiveQuality";
 
 export interface VenueCanvasProps {
@@ -73,8 +73,8 @@ function CanvasLoader() {
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-navy-950/80 backdrop-blur-sm">
       <div className="flex flex-col items-center gap-3">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-teal-400/30 border-t-teal-300" />
-        <p className="text-sm font-medium tracking-wide text-teal-300">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-ink/20 border-t-primary" />
+        <p className="text-sm font-medium tracking-wide text-ink">
           Preparing venue… {Math.round(progress)}%
         </p>
       </div>
@@ -83,8 +83,8 @@ function CanvasLoader() {
 }
 
 const No3DFallback = (
-  <div className="flex h-full w-full items-center justify-center bg-navy-900/80 p-6 text-center">
-    <p className="max-w-sm text-sm text-slate-300">
+  <div className="flex h-full w-full items-center justify-center bg-paper p-6 text-center">
+    <p className="max-w-sm text-sm text-ink/75">
       3D venue view is unavailable on this device. Use the 2D seat map in the
       booking flow to pick your seats.
     </p>
@@ -116,7 +116,15 @@ export function VenueCanvas({
 
   const venueType = event.venueDetails.venueType;
   const Scene = getSceneForVenueType(venueType);
-  const overview = getOverviewCamera(venueType);
+  const venueScale = venueScaleOf(event.sections);
+  const overview = getOverviewCamera(venueType, venueScale);
+  const overviewScale = mode === "backdrop" && venueType !== "AUDITORIUM" ? 1.3 : 1;
+  const cameraTarget = new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z);
+  const cameraPosition = new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z)
+    .sub(cameraTarget)
+    .multiplyScalar(overviewScale)
+    .add(cameraTarget);
+  const lastMissedClick = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -140,7 +148,6 @@ export function VenueCanvas({
 
   // Double click on empty space returns to the overview. R3F gives us
   // onPointerMissed for single missed clicks; we detect the double tap.
-  const lastMissedClick = useRef(0);
   const handlePointerMissed = () => {
     if (mode !== "picker") return;
     const now = performance.now();
@@ -162,10 +169,10 @@ export function VenueCanvas({
           frameloop={frameloop}
           gl={{ antialias: true, powerPreference: "high-performance" }}
           camera={{
-            fov: 50,
+            fov: venueType === "AUDITORIUM" ? 43 : 50,
             near: 0.1,
             far: 600,
-            position: [overview.position.x, overview.position.y, overview.position.z],
+            position: [cameraPosition.x, cameraPosition.y, cameraPosition.z],
           }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener("webglcontextlost", (e) => {
@@ -194,10 +201,11 @@ export function VenueCanvas({
             sections={event.sections}
             venueType={venueType}
             focusedSeat={focusedSeat ?? null}
-            allowInput={mode === "picker"}
+            allowInput
+            overviewScale={overviewScale}
           />
           {mode === "picker" && <QualityMonitor />}
-          {children}
+          <group scale={[venueScale, 1, venueScale]}>{children}</group>
           <Effects tier={tier} seatView={mode === "picker" && level === "SEAT"} />
         </Canvas>
       </VenueErrorBoundary>
