@@ -32,7 +32,7 @@ export function SectionPicker({ event, soldOutSectionIds = new Set() }: SectionP
 
   return (
     <div
-      className="rounded-brutal border border-ink/25 bg-paper/80 p-3 "
+      className="rounded-brutal border-2 border-ink bg-paper p-3 shadow-brutal"
       data-testid="section-picker"
       aria-label="Section minimap"
     >
@@ -42,17 +42,17 @@ export function SectionPicker({ event, soldOutSectionIds = new Set() }: SectionP
       <svg viewBox="-52 -52 104 104" className="h-32 w-32" role="group">
         {/* Venue outline */}
         {venueType === "STADIUM" ? (
-          <ellipse cx="0" cy="0" rx="30" ry="26" fill="none" stroke="#1e3a5f" strokeWidth="2" />
+        <ellipse cx="0" cy="0" rx="30" ry="26" fill="none" stroke="#111111" strokeWidth="2" />
         ) : (
           <path
             d="M -30 22 A 34 34 0 0 1 30 22"
             fill="none"
-            stroke="#1e3a5f"
+            stroke="#111111"
             strokeWidth="2"
           />
         )}
         {venueType === "STADIUM" && (
-          <rect x="-8" y="-5" width="16" height="10" rx="1.5" fill="#134e4a" stroke="#2dd4bf" strokeWidth="0.6" />
+          <rect x="-8" y="-5" width="16" height="10" rx="1.5" fill="#ffd23f" stroke="#111111" strokeWidth="0.8" />
         )}
         {placed.map(({ section, geometry }) => {
           const midRadius = 22 + geometry!.tier * 6;
@@ -68,9 +68,9 @@ export function SectionPicker({ event, soldOutSectionIds = new Set() }: SectionP
               width="9"
               height="6"
               rx="1.5"
-              fill={isSelected ? "#f59e0b" : soldOut ? "#37414f" : "#0f766e"}
-              stroke={isSelected ? "#fcd34d" : "#2dd4bf"}
-              strokeWidth="0.7"
+              fill={isSelected ? "#ffd23f" : soldOut ? "#8c7770" : "#766c5d"}
+              stroke="#111111"
+              strokeWidth="0.9"
               className="cursor-pointer transition-opacity hover:opacity-80"
               role="button"
               tabIndex={0}
@@ -93,10 +93,10 @@ export function SectionPicker({ event, soldOutSectionIds = new Set() }: SectionP
             type="button"
             onClick={() => selectSection(section.id)}
             className={[
-              "rounded px-1.5 py-0.5 font-medium transition-colors",
+              "rounded border px-1.5 py-0.5 font-semibold transition-colors",
               selectedSectionId === section.id
-                ? "bg-primary/20 text-ink/80"
-                : "bg-surface text-ink/70 hover:bg-primary/10 hover:text-ink/80",
+                ? "border-ink bg-primary text-ink"
+                : "border-ink/20 bg-surface text-ink hover:border-ink hover:bg-primary/20",
             ].join(" ")}
           >
             {section.name.replace("Section ", "")}

@@ -23,35 +23,35 @@ export function AuditoriumScene({
 
   return (
     <group>
-      <color attach="background" args={["#060b16"]} />
-      <fogExp2 attach="fog" args={["#060b16", 0.016]} />
-      <ambientLight intensity={0.3} color="#9db8dd" />
+      <color attach="background" args={["#f4efe6"]} />
+      <fogExp2 attach="fog" args={["#f4efe6", 0.016]} />
+      <ambientLight intensity={0.48} color="#fff4d6" />
       <spotLight
         position={[0, 12, 2]}
         angle={0.7}
         penumbra={0.8}
         intensity={260}
         distance={45}
-        color="#cfe3ff"
+        color="#ffe8a3"
         target-position={[0, 1, -12]}
       />
-      <pointLight position={[0, 7.5, -11]} intensity={90} distance={30} color="#5eead4" />
+      <pointLight position={[0, 7.5, -11]} intensity={70} distance={30} color="#ffd23f" />
 
       {/* Carpeted floor */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, -2]} receiveShadow>
         <planeGeometry args={[42, 40]} />
-        <meshStandardMaterial color="#131c2e" roughness={1} />
+        <meshStandardMaterial color="#d8cdbb" roughness={1} />
       </mesh>
 
       {/* Stage */}
       <mesh position={[0, 0.5, -12]} receiveShadow castShadow>
         <boxGeometry args={[13, 1, 5.5]} />
-        <meshStandardMaterial color="#1c2942" roughness={0.9} />
+        <meshStandardMaterial color="#39352f" roughness={0.9} />
       </mesh>
       {/* Stage edge glow */}
       <mesh position={[0, 1.02, -9.2]}>
         <boxGeometry args={[13, 0.06, 0.12]} />
-        <meshStandardMaterial color="#134e4a" emissive="#2dd4bf" emissiveIntensity={1.4} />
+        <meshStandardMaterial color="#ffd23f" emissive="#ffd23f" emissiveIntensity={0.6} />
       </mesh>
 
       {/* Big screen */}
@@ -61,17 +61,17 @@ export function AuditoriumScene({
       </mesh>
       <mesh position={[0, 5.2, -14.7]}>
         <planeGeometry args={[15.8, 7.2]} />
-        <meshStandardMaterial color="#0b1526" roughness={0.8} />
+        <meshStandardMaterial color="#171716" roughness={0.8} />
       </mesh>
 
       {/* Side walls */}
       <mesh position={[-16.5, 5, -4]} rotation-y={Math.PI / 2}>
         <planeGeometry args={[26, 10]} />
-        <meshStandardMaterial color="#0e1830" roughness={1} />
+        <meshStandardMaterial color="#c9bead" roughness={1} />
       </mesh>
       <mesh position={[16.5, 5, -4]} rotation-y={-Math.PI / 2}>
         <planeGeometry args={[26, 10]} />
-        <meshStandardMaterial color="#0e1830" roughness={1} />
+        <meshStandardMaterial color="#c9bead" roughness={1} />
       </mesh>
       {/* Back wall and simple timber paneling */}
       <mesh position={[0, 5, 15.5]}>
@@ -98,12 +98,12 @@ export function AuditoriumScene({
       {/* Ceiling + dim light strips */}
       <mesh position={[0, 10, -3]} rotation-x={Math.PI / 2}>
         <planeGeometry args={[33, 26]} />
-        <meshStandardMaterial color="#0a1120" roughness={1} />
+        <meshStandardMaterial color="#ddd3c3" roughness={1} />
       </mesh>
       {[-9, -4.5, 0, 4.5, 9].map((x) => (
         <mesh key={x} position={[x, 9.85, -3]}>
           <boxGeometry args={[0.5, 0.08, 18]} />
-          <meshStandardMaterial color="#22344f" emissive="#7fb7ff" emissiveIntensity={0.55} />
+          <meshStandardMaterial color="#ffd23f" emissive="#ffd23f" emissiveIntensity={0.35} />
         </mesh>
       ))}
 

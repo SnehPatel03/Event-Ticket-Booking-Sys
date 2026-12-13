@@ -17,6 +17,8 @@ export interface CameraRigProps {
   focusedSeat: Seat | null;
   /** Backdrop mode disables user input but keeps the slow auto-orbit. */
   allowInput?: boolean;
+  /** Pull the overview camera back to frame the venue in a wide preview. */
+  overviewScale?: number;
 }
 
 interface CameraView {
@@ -31,7 +33,7 @@ const AUTO_ROTATE_SPEED = 0.45;
  * framing), SEAT (first-person with limited look-around). GSAP flights are
  * interruptible: the previous tween is always killed first.
  */
-export function CameraRig({ sections, venueType, focusedSeat, allowInput = true }: CameraRigProps) {
+export function CameraRig({ sections, venueType, focusedSeat, allowInput = true, overviewScale = 1 }: CameraRigProps) {
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const tweenRef = useRef<gsap.core.Tween | null>(null);
@@ -77,11 +79,14 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true 
       };
     }
     const overview = getOverviewCamera(venueType);
+    const target = new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z);
+    const position = new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z);
+    position.sub(target).multiplyScalar(overviewScale).add(target);
     return {
-      position: new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z),
-      target: new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z),
+      position,
+      target,
     };
-  }, [level, section, focusedSeat, venueType]);
+  }, [level, section, focusedSeat, venueType, overviewScale]);
 
   // Seat-view look-around limits around the initial bearing.
   const seatLimits = useMemo(() => {

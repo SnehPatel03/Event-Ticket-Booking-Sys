@@ -152,17 +152,17 @@ export function SectionMesh({
             type="button"
             onClick={() => interactive && onSelect(section.id)}
             className={[
-              "-translate-y-1 whitespace-nowrap rounded-lg border px-3 py-1.5 text-center text-[13px] font-semibold backdrop-blur-md transition-all",
+              "-translate-y-1 whitespace-nowrap rounded-brutal border-2 px-3 py-1.5 text-center text-[13px] font-bold shadow-brutal transition-all",
               state === "selected"
-                ? "border-amber-300/70 bg-amber-400/20 text-amber-200 shadow-soft-glow"
+                ? "border-ink bg-primary text-ink"
                 : state === "hover"
-                  ? "border-teal-300/70 bg-teal-400/15 text-teal-100"
-                  : "border-white/15 bg-navy-900/70 text-slate-200",
+                  ? "border-ink bg-primary text-ink"
+                  : "border-ink bg-ink text-paper",
               interactive ? "cursor-pointer hover:-translate-y-0.5" : "cursor-default",
             ].join(" ")}
           >
             <span className="block leading-tight">{section.name}</span>
-            <span className={`block text-[11px] font-medium ${state === "selected" ? "text-amber-300/90" : "text-teal-300"}`}>
+            <span className={`mt-0.5 block text-[11px] font-extrabold ${state === "selected" || state === "hover" ? "text-ink" : "text-primary"}`}>
               from {formatCurrency(section.priceFrom)}
             </span>
           </button>

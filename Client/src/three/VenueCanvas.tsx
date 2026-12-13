@@ -73,8 +73,8 @@ function CanvasLoader() {
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-navy-950/80 backdrop-blur-sm">
       <div className="flex flex-col items-center gap-3">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-teal-400/30 border-t-teal-300" />
-        <p className="text-sm font-medium tracking-wide text-teal-300">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-ink/20 border-t-primary" />
+        <p className="text-sm font-medium tracking-wide text-ink">
           Preparing venue… {Math.round(progress)}%
         </p>
       </div>
@@ -83,8 +83,8 @@ function CanvasLoader() {
 }
 
 const No3DFallback = (
-  <div className="flex h-full w-full items-center justify-center bg-navy-900/80 p-6 text-center">
-    <p className="max-w-sm text-sm text-slate-300">
+  <div className="flex h-full w-full items-center justify-center bg-paper p-6 text-center">
+    <p className="max-w-sm text-sm text-ink/75">
       3D venue view is unavailable on this device. Use the 2D seat map in the
       booking flow to pick your seats.
     </p>
@@ -117,6 +117,12 @@ export function VenueCanvas({
   const venueType = event.venueDetails.venueType;
   const Scene = getSceneForVenueType(venueType);
   const overview = getOverviewCamera(venueType);
+  const overviewScale = mode === "backdrop" ? 1.3 : 1;
+  const cameraTarget = new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z);
+  const cameraPosition = new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z)
+    .sub(cameraTarget)
+    .multiplyScalar(overviewScale)
+    .add(cameraTarget);
 
   useEffect(() => {
     return () => {
@@ -165,7 +171,7 @@ export function VenueCanvas({
             fov: 50,
             near: 0.1,
             far: 600,
-            position: [overview.position.x, overview.position.y, overview.position.z],
+            position: [cameraPosition.x, cameraPosition.y, cameraPosition.z],
           }}
           onCreated={({ gl }) => {
             gl.domElement.addEventListener("webglcontextlost", (e) => {
@@ -194,7 +200,8 @@ export function VenueCanvas({
             sections={event.sections}
             venueType={venueType}
             focusedSeat={focusedSeat ?? null}
-            allowInput={mode === "picker"}
+            allowInput
+            overviewScale={overviewScale}
           />
           {mode === "picker" && <QualityMonitor />}
           {children}
