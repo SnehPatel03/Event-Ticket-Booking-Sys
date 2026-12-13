@@ -25,7 +25,7 @@ export function isAppError(error: unknown): error is AppError {
     "statusCode" in error &&
     typeof error.statusCode === "number" &&
     "code" in error &&
-    typeof error.code === "string"
-    && "details" in error
+    typeof error.code === "string" &&
+    "details" in error
   );
 }

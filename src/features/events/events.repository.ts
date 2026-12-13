@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 
 import { getDb } from "../../db/client.js";
 import { createAppError } from "../../shared/errors/app-error.js";
+import { isPrismaRequestError } from "../../shared/prisma-errors.js";
 
 export interface EventInput {
   eventCode: string;
@@ -38,16 +39,7 @@ export interface EventSearch {
 export async function createEvent(input: EventInput) {
   try {
     return await getDb().event.create({
-      data: {
-        code: input.eventCode,
-        title: input.name,
-        description: input.description,
-        venue: input.venue,
-        category: input.category,
-        dateTime: input.dateTime,
-        price: input.ticketPrice,
-        seatsAvailable: input.seatsAvailable,
-      },
+      data: toDatabaseEventCreate(input),
     });
   } catch (error) {
     if (isPrismaRequestError(error) && error.code === "P2002") {
@@ -107,21 +99,13 @@ export async function updateEvent(id: string, input: EventUpdate) {
   try {
     return await getDb().event.update({
       where: { id },
-      data: {
-        code: input.eventCode,
-        title: input.name,
-        description: input.description,
-        venue: input.venue,
-        category: input.category,
-        dateTime: input.dateTime,
-        price: input.ticketPrice,
-        seatsAvailable: input.seatsAvailable,
-      },
+      data: toDatabaseEventUpdate(input),
     });
   } catch (error) {
     if (isPrismaRequestError(error) && error.code === "P2025") {
       throw createAppError(404, "Event not found", "EVENT_NOT_FOUND");
     }
+
     if (isPrismaRequestError(error) && error.code === "P2002") {
       throw createAppError(
         409,
@@ -169,14 +153,34 @@ export async function addEventSeats(id: string, seats: number) {
   }
 }
 
-function isPrismaRequestError(
-  error: unknown,
-): error is { code: string } {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    typeof error.code === "string"
-  );
+function toDatabaseEventCreate(
+  input: EventInput,
+): Prisma.EventCreateInput {
+  return {
+    code: input.eventCode,
+    title: input.name,
+    description: input.description,
+    venue: input.venue,
+    category: input.category,
+    dateTime: input.dateTime,
+    price: input.ticketPrice,
+    seatsAvailable: input.seatsAvailable,
+  };
 }
+
+function toDatabaseEventUpdate(
+  input: EventUpdate,
+): Prisma.EventUpdateInput {
+  return {
+    code: input.eventCode,
+    title: input.name,
+    description: input.description,
+    venue: input.venue,
+    category: input.category,
+    dateTime: input.dateTime,
+    price: input.ticketPrice,
+    seatsAvailable: input.seatsAvailable,
+  };
+}
+
 

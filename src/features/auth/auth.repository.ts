@@ -1,5 +1,6 @@
 import { getDb } from "../../db/client.js";
 import { createAppError } from "../../shared/errors/app-error.js";
+import { isPrismaRequestError } from "../../shared/prisma-errors.js";
 
 export type AuthRole = "user" | "admin";
 
@@ -8,17 +9,6 @@ export interface AuthUser {
   email: string;
   passwordHash: string;
   role: AuthRole;
-}
-
-function isPrismaRequestError(
-  error: unknown,
-): error is { code: string } {
-  return (
-    typeof error === "object" &&
-    error !== null &&
-    "code" in error &&
-    typeof error.code === "string"
-  );
 }
 
 export async function findAuthUserByEmail(
