@@ -114,7 +114,7 @@ export function LoginPage() {
         </p>
       </form>
       <section aria-label="Recruiter demo account" className="mt-6 border-2 border-ink bg-primary/15 p-3 text-xs text-ink">
-        <h2 className="font-bold uppercase tracking-wide">Attendee demo access</h2>
+        <h2 className="font-bold uppercase tracking-wide">Admin access credential</h2>
         <dl className="mt-2">
           <dt className="font-semibold">Email</dt>
           <dd className="font-mono">admin@venux.test</dd>
