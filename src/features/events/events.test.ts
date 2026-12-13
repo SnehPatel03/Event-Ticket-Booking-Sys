@@ -19,6 +19,7 @@ const dbMock = vi.hoisted(() => ({
   },
   booking: {
     findMany: vi.fn(),
+    count: vi.fn(),
   },
   $transaction: vi.fn(),
 }));
@@ -47,6 +48,8 @@ beforeAll(async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  dbMock.$transaction.mockImplementation((operation) => operation(dbMock));
+  dbMock.booking.count.mockResolvedValue(0);
   dbMock.user.findUnique.mockImplementation(({ where }) =>
     Promise.resolve(
       where.id === "admin-id"
@@ -135,6 +138,29 @@ describe("protected event endpoints", () => {
     expect(response.body.events).toEqual([]);
   });
 
+  it("lists all events for the admin event manager", async () => {
+    dbMock.event.findMany.mockResolvedValue([]);
+
+    const response = await request(app)
+      .get("/api/admin/events")
+      .set(auth(adminToken));
+
+    expect(response.status).toBe(200);
+    expect(response.body.events).toEqual([]);
+  });
+
+  it("answers the SPA authorization preflight", async () => {
+    const response = await request(app)
+      .options("/api/events")
+      .set("Origin", "http://localhost:5173")
+      .set("Access-Control-Request-Method", "GET")
+      .set("Access-Control-Request-Headers", "authorization,content-type");
+
+    expect(response.status).toBe(204);
+    expect(response.headers["access-control-allow-origin"]).toBe("http://localhost:5173");
+    expect(response.headers["access-control-allow-headers"].toLowerCase()).toContain("authorization");
+  });
+
   it("searches events with filters", async () => {
     dbMock.event.findMany.mockResolvedValue([]);
 
@@ -174,14 +200,31 @@ describe("protected event endpoints", () => {
     const update = await request(app)
       .put(`/api/events/${eventId}`)
       .set(auth(adminToken))
-      .send({ title: "Updated", price: 30 });
+      .send({ title: "Updated", price: 30, published: false });
     const removal = await request(app)
       .delete(`/api/events/${eventId}`)
       .set(auth(adminToken));
 
     expect(update.status).toBe(200);
     expect(update.body.event.title).toBe("Updated");
-    expect(removal.status).toBe(204);
+    expect(dbMock.event.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ published: false }),
+    }));
+    expect(removal.status).toBe(200);
+    expect(removal.body.archived).toBe(false);
+  });
+
+  it("archives an event with bookings instead of deleting it", async () => {
+    dbMock.booking.count.mockResolvedValue(1);
+    dbMock.event.update.mockResolvedValue({});
+
+    const response = await request(app)
+      .delete(`/api/events/${eventId}`)
+      .set(auth(adminToken));
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ archived: true });
+    expect(dbMock.event.delete).not.toHaveBeenCalled();
   });
 
   it("adds seats as admin", async () => {

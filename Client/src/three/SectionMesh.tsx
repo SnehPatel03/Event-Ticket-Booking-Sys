@@ -1,126 +1,171 @@
-import { Html } from "@react-three/drei";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { Html } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
 
-import { formatMoney } from "../lib/format";
-import type { VenueType } from "./venueSceneRegistry";
-import type { SectionPosition } from "./hooks/useSectionLayout";
-import type { VenueSection } from "./types";
+import { gsap, usePrefersReducedMotion } from "../lib/gsap";
+import { formatCurrency } from "../lib/format";
+import { SECTION_COLORS } from "../lib/colors";
+import type { EventSection } from "../features/events/types";
+import type { SectionArcGeometry } from "../lib/venueGeometry";
+import { buildArcStandGeometry } from "./arcStandGeometry";
+
+export type SectionState = "idle" | "hover" | "selected" | "soldOut" | "unavailable";
+
+const EMISSIVE: Record<SectionState, number> = {
+  idle: 0.12,
+  hover: 0.85,
+  selected: 1.35,
+  soldOut: 0.02,
+  unavailable: 0,
+};
+
+const COLOR: Record<SectionState, number> = {
+  idle: SECTION_COLORS.idle,
+  hover: SECTION_COLORS.hover,
+  selected: SECTION_COLORS.selected,
+  soldOut: SECTION_COLORS.soldOut,
+  unavailable: SECTION_COLORS.unavailable,
+};
+
+export interface SectionMeshProps {
+  section: EventSection;
+  geometry: SectionArcGeometry;
+  state: SectionState;
+  interactive: boolean;
+  showLabel: boolean;
+  onSelect: (sectionId: string) => void;
+  onHover: (sectionId: string | null) => void;
+}
 
 export function SectionMesh({
-  venueType,
-  sections,
-  layout,
-  selectedSectionId,
-  onSelectSection,
-}: {
-  venueType: VenueType;
-  sections: VenueSection[];
-  layout: SectionPosition[];
-  selectedSectionId?: string | null;
-  onSelectSection?(sectionId: string): void;
-}) {
-  const arc = (Math.PI * 2) / Math.max(layout.length, 1) - 0.035;
+  section,
+  geometry,
+  state,
+  interactive,
+  showLabel,
+  onSelect,
+  onHover,
+}: SectionMeshProps) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const materialRef = useRef<THREE.MeshStandardMaterial>(null);
+  const liftTween = useRef<gsap.core.Tween | null>(null);
+  const glowTween = useRef<gsap.core.Tween | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const [hovered, setHovered] = useState(false);
 
-  if (venueType === "AUDITORIUM") {
-    return (
-      <group>
-        {layout.map((section, index) => (
-          <SectionBlock
-            key={section.id}
-            section={sections.find((item) => item.id === section.id)}
-            selected={section.id === selectedSectionId}
-            position={section.position}
-            index={index}
-            onSelect={() => onSelectSection?.(section.id)}
-          />
-        ))}
-      </group>
-    );
-  }
+  const standGeometry = useMemo(
+    () => buildArcStandGeometry(geometry),
+    [geometry],
+  );
+
+  useEffect(() => {
+    return () => {
+      // Dispose per-section resources (geometry is per-tier shape but cheap).
+      standGeometry.dispose();
+      liftTween.current?.kill();
+      glowTween.current?.kill();
+    };
+  }, [standGeometry]);
+
+  // Hover glow + slight lift, animated with GSAP and interruptible.
+  useEffect(() => {
+    const mesh = meshRef.current;
+    const material = materialRef.current;
+    if (!mesh || !material) return;
+    const targetLift = hovered && interactive ? 0.28 : 0;
+    const targetGlow = EMISSIVE[state];
+    liftTween.current?.kill();
+    glowTween.current?.kill();
+    if (reducedMotion) {
+      mesh.position.y = targetLift;
+      material.emissiveIntensity = targetGlow;
+    } else {
+      liftTween.current = gsap.to(mesh.position, {
+        y: targetLift,
+        duration: 0.45,
+        ease: "power2.out",
+      });
+      glowTween.current = gsap.to(material, {
+        emissiveIntensity: targetGlow,
+        duration: 0.45,
+        ease: "power2.out",
+      });
+    }
+  }, [hovered, state, interactive, reducedMotion]);
+
+  useFrame(() => {
+    // Selected sections breathe gently.
+    const material = materialRef.current;
+    if (!material) return;
+    if (state === "selected" && !reducedMotion) {
+      material.emissiveIntensity = 1.1 + Math.sin(performance.now() / 480) * 0.25;
+    }
+  });
+
+  const cursor = interactive && state !== "soldOut" && state !== "unavailable" ? "pointer" : "default";
 
   return (
     <group>
-      {layout.map((section, index) => {
-        const start = index * arc + 0.018;
-        const inner = venueType === "STADIUM" ? 11 + (index % 3) * 1.2 : 7.5 + (index % 2) * 1.1;
-        const selected = section.id === selectedSectionId;
-        return (
-          <mesh
-            key={section.id}
-            rotation={[-Math.PI / 2, 0, 0]}
-            position={[0, 2.1 + (index % 3) * 1.65, 0]}
-            scale={[1.25, 0.9, 1]}
-            onClick={(event) => {
-              event.stopPropagation();
-              onSelectSection?.(section.id);
-            }}
-            onPointerOver={() => {
-              document.body.style.cursor = "pointer";
-            }}
-            onPointerOut={() => {
-              document.body.style.cursor = "auto";
-            }}
-          >
-            <ringGeometry args={[inner, inner + 2.05, 40, 1, start, arc]} />
-            <meshStandardMaterial
-              color={selected ? "#fbbf24" : index % 2 ? "#168d91" : "#126a7b"}
-              emissive={selected ? "#c98212" : "#063b54"}
-              emissiveIntensity={selected ? 0.7 : 0.25}
-              roughness={0.52}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-}
-
-function SectionBlock({
-  section,
-  selected,
-  position,
-  index,
-  onSelect,
-}: {
-  section?: VenueSection;
-  selected: boolean;
-  position: [number, number, number];
-  index: number;
-  onSelect(): void;
-}) {
-  const [hovered, setHovered] = useState(false);
-  return (
-    <group position={position}>
       <mesh
-        position={[0, hovered ? 0.12 : 0, 0]}
-        onClick={(event) => {
+        ref={meshRef}
+        geometry={standGeometry}
+        receiveShadow
+        onPointerOver={(event) => {
+          if (!interactive) return;
           event.stopPropagation();
-          onSelect();
-        }}
-        onPointerOver={() => {
           setHovered(true);
-          document.body.style.cursor = "pointer";
+          onHover(section.id);
+          document.body.style.cursor = cursor;
         }}
         onPointerOut={() => {
           setHovered(false);
-          document.body.style.cursor = "auto";
+          onHover(null);
+          document.body.style.cursor = "default";
+        }}
+        onClick={(event) => {
+          if (!interactive) return;
+          event.stopPropagation();
+          if (state === "soldOut" || state === "unavailable") return;
+          onSelect(section.id);
         }}
       >
-        <boxGeometry args={[4.6, 0.18, 1.2]} />
         <meshStandardMaterial
-          color={selected ? "#fbbf24" : index % 2 ? "#22c5b6" : "#147d82"}
-          emissive={selected ? "#f59e0b" : "#0c7777"}
-          emissiveIntensity={selected ? 0.9 : hovered ? 0.45 : 0.2}
+          ref={materialRef}
+          color={COLOR[state]}
+          emissive={new THREE.Color(COLOR[state])}
+          emissiveIntensity={EMISSIVE[state]}
+          roughness={0.7}
+          metalness={0.15}
+          side={THREE.DoubleSide}
         />
       </mesh>
-      {section && (
-        <Html position={[0, 0.8, 0]} center distanceFactor={18}>
-          <div className="rounded-md bg-navy-950/80 px-2 py-1 text-[10px] text-white">
-            {section.name}
-            <span className="ml-1 text-amber-200">from {formatMoney(section.priceFrom)}</span>
-          </div>
+      {showLabel && (
+        <Html
+          position={[geometry.labelPosition.x, geometry.labelPosition.y, geometry.labelPosition.z]}
+          center
+          distanceFactor={42}
+          zIndexRange={[20, 0]}
+          style={{ pointerEvents: interactive ? "auto" : "none" }}
+        >
+          <button
+            type="button"
+            onClick={() => interactive && onSelect(section.id)}
+            className={[
+              "-translate-y-1 whitespace-nowrap rounded-lg border px-3 py-1.5 text-center text-[13px] font-semibold backdrop-blur-md transition-all",
+              state === "selected"
+                ? "border-amber-300/70 bg-amber-400/20 text-amber-200 shadow-soft-glow"
+                : state === "hover"
+                  ? "border-teal-300/70 bg-teal-400/15 text-teal-100"
+                  : "border-white/15 bg-navy-900/70 text-slate-200",
+              interactive ? "cursor-pointer hover:-translate-y-0.5" : "cursor-default",
+            ].join(" ")}
+          >
+            <span className="block leading-tight">{section.name}</span>
+            <span className={`block text-[11px] font-medium ${state === "selected" ? "text-amber-300/90" : "text-teal-300"}`}>
+              from {formatCurrency(section.priceFrom)}
+            </span>
+          </button>
         </Html>
       )}
     </group>

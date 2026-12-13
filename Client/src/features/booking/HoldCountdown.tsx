@@ -1,50 +1,49 @@
-import { useEffect, useState } from "react";
+import { formatCountdown } from "../../lib/format";
+import { useCountdown } from "./useCountdown";
 
-import { formatHoldClock } from "../../lib/format";
-import { isHoldExpired, isHoldUrgent, remainingHoldMs } from "./holdClock";
+export interface HoldCountdownProps {
+  expiresAt: string | null | undefined;
+}
 
-export function HoldCountdown({
-  expiresAt,
-  serverOffsetMs,
-  onExpire,
-}: {
-  expiresAt: string | null;
-  serverOffsetMs: number;
-  onExpire(): void;
-}) {
-  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+/**
+ * mm:ss countdown from the server's expiresAt (corrected by the server clock
+ * offset). Turns amber and pulses in the final minute; aria-live announces
+ * only at meaningful thresholds so screen readers are not spammed. Expiry
+ * side-effects live in useHoldExpiry, not here.
+ */
+export function HoldCountdown({ expiresAt }: HoldCountdownProps) {
+  const { remainingMs, urgent } = useCountdown(expiresAt);
 
-  useEffect(() => {
-    if (!expiresAt) {
-      setRemainingMs(null);
-      return;
-    }
-    let expired = false;
-    const tick = () => {
-      const remaining = remainingHoldMs(expiresAt, Date.now(), serverOffsetMs);
-      setRemainingMs(remaining);
-      if (!expired && remaining <= 0) {
-        expired = true;
-        onExpire();
-      }
-    };
-    tick();
-    const timer = window.setInterval(tick, 1000);
-    return () => window.clearInterval(timer);
-  }, [expiresAt, onExpire, serverOffsetMs]);
+  if (!expiresAt) return null;
 
-  if (remainingMs === null || isHoldExpired(remainingMs)) return null;
+  const minutesLeft = Math.max(0, Math.floor(remainingMs / 60_000));
+  const announcement =
+    remainingMs <= 0
+      ? "Your seat hold has expired."
+      : urgent
+        ? "Less than one minute left on your seat hold."
+        : `${minutesLeft} minute${minutesLeft === 1 ? "" : "s"} left on your seat hold.`;
 
   return (
-    <div
-      aria-live="polite"
-      className={`rounded-xl border px-4 py-3 font-mono text-lg font-bold ${
-        isHoldUrgent(remainingMs)
-          ? "animate-pulse border-amber-300/50 bg-amber-400/10 text-amber-200"
-          : "border-white/10 bg-navy-900 text-teal-100"
-      }`}
-    >
-      Hold expires in {formatHoldClock(remainingMs)}
+    <div className="flex items-center gap-2" data-testid="hold-countdown">
+      <span aria-hidden className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
+        Hold
+      </span>
+      <span
+        aria-hidden
+        data-urgent={urgent || undefined}
+        className={[
+          "rounded-md px-2 py-0.5 font-mono text-sm font-semibold tabular-nums",
+          urgent
+            ? "animate-pulse bg-amber-400/20 text-amber-300"
+            : "bg-teal-400/10 text-teal-300",
+        ].join(" ")}
+      >
+        {formatCountdown(remainingMs)}
+      </span>
+      <span aria-live="polite" className="sr-only">
+        {announcement}
+      </span>
     </div>
   );
 }

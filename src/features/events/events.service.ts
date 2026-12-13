@@ -9,6 +9,7 @@ import {
   deleteEvent,
   ensureBasicVenue,
   findUpcomingEvents,
+  findAllEvents,
   findEventDetails,
   searchEvents,
   updateEvent,
@@ -73,6 +74,11 @@ export async function listUpcomingEvents(clock: Clock) {
   return events.map(toFlatEvent);
 }
 
+export async function listAllEventsService() {
+  const events = await findAllEvents();
+  return events.map(toFlatEvent);
+}
+
 export async function searchEventsService(
   filters: EventSearch,
   clock: Clock,
@@ -90,7 +96,7 @@ export async function updateEventService(
 }
 
 export async function deleteEventService(id: string) {
-  await deleteEvent(id);
+  return { archived: await deleteEvent(id) };
 }
 
 export async function addEventSeatsService(id: string, seats: number) {

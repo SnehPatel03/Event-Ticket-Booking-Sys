@@ -118,6 +118,7 @@ export function createBookingsService(
       const now = clock.now();
       return bookings.map((booking) => ({
         ...booking,
+        reference: `VX-${String(booking.id).slice(0, 8).toUpperCase()}`,
         canCancel:
           booking.status === "confirmed" &&
           booking.event.dateTime > now,

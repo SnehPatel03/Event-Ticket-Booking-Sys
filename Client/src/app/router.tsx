@@ -2,12 +2,13 @@ import { createBrowserRouter } from "react-router-dom";
 
 import { EventsPage } from "../features/events/EventsPage";
 import { EventDetailPage } from "../features/events/EventDetailPage";
-import { BookingWizardPage } from "../features/booking/BookingWizardPage";
 import { LoginPage } from "../features/auth/LoginPage";
 import { RegisterPage } from "../features/auth/RegisterPage";
-import { VenuePreviewPage } from "../features/dev/VenuePreviewPage";
-import { BookingConfirmationPage } from "../features/tickets/BookingConfirmationPage";
+import { BookingWizard } from "../features/booking/BookingWizard";
+import { ConfirmedPage } from "../features/tickets/ConfirmedPage";
 import { MyBookingsPage } from "../features/tickets/MyBookingsPage";
+import { VenueDevPage } from "../features/dev/VenueDevPage";
+import { AdminPage } from "../features/admin/AdminPage";
 
 import { AdminRoute } from "./AdminRoute";
 import { AppLayout } from "./AppLayout";
@@ -22,10 +23,6 @@ function protectedPage(content: React.ReactNode) {
 }
 
 export const router = createBrowserRouter([
-  {
-    path: "/",
-    element: protectedPage(<EventsPage />),
-  },
   {
     path: "/login",
     element: <LoginPage />,
@@ -44,37 +41,29 @@ export const router = createBrowserRouter([
   },
   {
     path: "/events/:eventId/book",
-    element: protectedPage(<BookingWizardPage />),
+    element: protectedPage(<BookingWizard />),
   },
   {
     path: "/bookings",
     element: protectedPage(<MyBookingsPage />),
   },
   {
-    path: "/my-bookings",
-    element: protectedPage(<MyBookingsPage />),
-  },
-  {
     path: "/bookings/:bookingId/confirmed",
-    element: protectedPage(<BookingConfirmationPage />),
-  },
-  {
-    path: "/dev/venue",
-    element: (
-      <AppLayout>
-        <VenuePreviewPage />
-      </AppLayout>
-    ),
+    element: protectedPage(<ConfirmedPage />),
   },
   {
     path: "/admin",
     element: (
       <AdminRoute>
         <AppLayout>
-          <div>Admin page</div>
+          <AdminPage />
         </AppLayout>
       </AdminRoute>
     ),
+  },
+  {
+    path: "/dev/venue",
+    element: <VenueDevPage />,
   },
   {
     path: "*",

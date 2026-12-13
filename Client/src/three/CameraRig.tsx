@@ -1,126 +1,194 @@
-import { OrbitControls } from "@react-three/drei";
-import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { OrbitControls } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 
-import type { ApiSeat } from "../api/client";
-import { gsap, killTimeline, prefersReducedMotion } from "../lib/gsap";
-import type { VenueSection, VenueViewLevel } from "./types";
+import { gsap, usePrefersReducedMotion } from "../lib/gsap";
+import type { EventSection, VenueType } from "../features/events/types";
+import type { Seat } from "../features/booking/types";
+import { useBookingViewStore } from "../store/useBookingViewStore";
+import { getControlsLimits, getOverviewCamera } from "./venueSceneRegistry";
 
-export function CameraRig({
-  viewLevel = "OVERVIEW",
-  sections,
-  selectedSectionId,
-  focusedSeatId,
-  seats,
-  mode = "picker",
-}: {
-  viewLevel?: VenueViewLevel;
-  sections: VenueSection[];
-  selectedSectionId?: string | null;
-  focusedSeatId?: string | null;
-  seats: ApiSeat[];
-  mode?: "backdrop" | "picker";
-}) {
-  const { camera, invalidate } = useThree();
-  const controls = useRef<OrbitControlsImpl>(null);
-  const resumeRotate = useRef<number | null>(null);
-  const timeline = useRef<gsap.core.Timeline | null>(null);
-  const [autoRotate, setAutoRotate] = useState(viewLevel === "OVERVIEW");
-  const target = useRef(new THREE.Vector3(0, 0, 0));
+export interface CameraRigProps {
+  sections: EventSection[];
+  venueType: VenueType;
+  /** Seat currently viewed first-person (SEAT level). */
+  focusedSeat: Seat | null;
+  /** Backdrop mode disables user input but keeps the slow auto-orbit. */
+  allowInput?: boolean;
+}
 
-  useEffect(() => {
-    setAutoRotate(viewLevel === "OVERVIEW");
-    if (resumeRotate.current !== null) window.clearTimeout(resumeRotate.current);
-    return () => {
-      if (resumeRotate.current !== null) window.clearTimeout(resumeRotate.current);
-    };
-  }, [viewLevel]);
+interface CameraView {
+  position: THREE.Vector3;
+  target: THREE.Vector3;
+}
 
-  useEffect(() => {
-    const nextPosition = new THREE.Vector3(0, 19, 27);
-    const nextTarget = new THREE.Vector3(0, 0, 0);
-    if (viewLevel === "SECTION") {
-      const section = sections.find((item) => item.id === selectedSectionId);
-      const position = section?.cameraPosition as { x?: number; y?: number; z?: number } | undefined;
-      const look = section?.cameraTarget as { x?: number; y?: number; z?: number } | undefined;
-      nextPosition.set(position?.x ?? 0, position?.y ?? 11, position?.z ?? 18);
-      nextTarget.set(look?.x ?? 0, look?.y ?? 2, look?.z ?? 0);
-    } else if (viewLevel === "SEAT") {
-      const seat = seats.find((item) => item.eventSeatId === focusedSeatId);
-      const meta = seat?.viewMetadata as { eyeHeight?: number; lookAt?: { x: number; y: number; z: number } } | undefined;
-      nextPosition.set(seat?.posX ?? 0, (seat?.posY ?? 0) + (meta?.eyeHeight ?? 1.45), seat?.posZ ?? 9);
-      if (meta?.lookAt) nextTarget.set(meta.lookAt.x, meta.lookAt.y, meta.lookAt.z);
-      else nextTarget.set(seat?.posX ?? 0, (seat?.posY ?? 0) + 1.2, (seat?.posZ ?? 9) - 6);
+const AUTO_ROTATE_SPEED = 0.45;
+
+/**
+ * Three-level camera: OVERVIEW (tilted, auto-rotating), SECTION (API camera
+ * framing), SEAT (first-person with limited look-around). GSAP flights are
+ * interruptible: the previous tween is always killed first.
+ */
+export function CameraRig({ sections, venueType, focusedSeat, allowInput = true }: CameraRigProps) {
+  const { camera } = useThree();
+  const controlsRef = useRef<OrbitControlsImpl | null>(null);
+  const tweenRef = useRef<gsap.core.Tween | null>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const level = useBookingViewStore((s) => s.level);
+  const selectedSectionId = useBookingViewStore((s) => s.selectedSectionId);
+  const setFlying = useBookingViewStore((s) => s.setFlying);
+  const [autoRotate, setAutoRotate] = useState(true);
+
+  const section = useMemo(
+    () => sections.find((s) => s.id === selectedSectionId) ?? null,
+    [sections, selectedSectionId],
+  );
+
+  const view = useMemo<CameraView>(() => {
+    if (level === "SEAT" && focusedSeat) {
+      const look = focusedSeat.viewMetadata.lookAt;
+      const eye = new THREE.Vector3(
+        focusedSeat.posX,
+        focusedSeat.posY + focusedSeat.viewMetadata.eyeHeight,
+        focusedSeat.posZ,
+      );
+      // Nudge forward slightly so we sit "in" the seat, not inside its mesh.
+      const forward = new THREE.Vector3(look.x, look.y, look.z)
+        .sub(eye)
+        .normalize()
+        .multiplyScalar(0.45);
+      eye.add(forward);
+      return { position: eye, target: new THREE.Vector3(look.x, look.y, look.z) };
     }
+    if (level === "SECTION" && section) {
+      return {
+        position: new THREE.Vector3(
+          section.cameraPosition.x,
+          section.cameraPosition.y,
+          section.cameraPosition.z,
+        ),
+        target: new THREE.Vector3(
+          section.cameraTarget.x,
+          section.cameraTarget.y,
+          section.cameraTarget.z,
+        ),
+      };
+    }
+    const overview = getOverviewCamera(venueType);
+    return {
+      position: new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z),
+      target: new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z),
+    };
+  }, [level, section, focusedSeat, venueType]);
 
-    killTimeline(timeline.current);
-    if (prefersReducedMotion()) {
-      camera.position.copy(nextPosition);
-      target.current.copy(nextTarget);
-      if (controls.current) {
-        controls.current.target.copy(nextTarget);
-        controls.current.update();
-      }
-      invalidate();
+  // Seat-view look-around limits around the initial bearing.
+  const seatLimits = useMemo(() => {
+    if (level !== "SEAT" || !focusedSeat) return null;
+    const look = focusedSeat.viewMetadata.lookAt;
+    const eye = new THREE.Vector3(
+      focusedSeat.posX,
+      focusedSeat.posY + focusedSeat.viewMetadata.eyeHeight,
+      focusedSeat.posZ,
+    );
+    const target = new THREE.Vector3(look.x, look.y, look.z);
+    const azimuth = Math.atan2(eye.x - target.x, eye.z - target.z);
+    const polar = Math.acos(
+      THREE.MathUtils.clamp((eye.y - target.y) / eye.distanceTo(target), -1, 1),
+    );
+    const distance = eye.distanceTo(target);
+    return {
+      minAzimuthAngle: azimuth - 0.65,
+      maxAzimuthAngle: azimuth + 0.65,
+      minPolarAngle: Math.max(0.15, polar - 0.35),
+      maxPolarAngle: Math.min(Math.PI - 0.15, polar + 0.35),
+      minDistance: distance,
+      maxDistance: distance,
+    };
+  }, [level, focusedSeat]);
+
+  const overviewLimits = getControlsLimits(venueType, "OVERVIEW");
+  const sectionLimits = getControlsLimits(venueType, "SECTION");
+
+  useEffect(() => {
+    const controls = controlsRef.current;
+    tweenRef.current?.kill();
+    setAutoRotate(level === "OVERVIEW");
+
+    if (reducedMotion) {
+      // Reduced motion: jump cuts instead of flights.
+      camera.position.copy(view.position);
+      controls?.target.copy(view.target);
+      controls?.update();
+      setFlying(false);
       return;
     }
 
-    timeline.current = gsap.timeline({
-      onUpdate: invalidate,
-      onComplete: () => {
-        timeline.current = null;
-      },
-    });
-    timeline.current.to(camera.position, {
-      x: nextPosition.x,
-      y: nextPosition.y,
-      z: nextPosition.z,
-      duration: 1.4,
-      ease: "power3.inOut",
-    }, 0);
-    timeline.current.to(target.current, {
-      x: nextTarget.x,
-      y: nextTarget.y,
-      z: nextTarget.z,
-      duration: 1.4,
-      ease: "power3.inOut",
-    }, 0);
-
-    return () => {
-      killTimeline(timeline.current);
-      timeline.current = null;
+    const start = {
+      px: camera.position.x,
+      py: camera.position.y,
+      pz: camera.position.z,
+      tx: controls?.target.x ?? view.target.x,
+      ty: controls?.target.y ?? view.target.y,
+      tz: controls?.target.z ?? view.target.z,
     };
-  }, [viewLevel, sections, selectedSectionId, focusedSeatId, seats, camera, invalidate]);
+    const travel = camera.position.distanceTo(view.position);
+    const duration = THREE.MathUtils.clamp(0.8 + travel / 45, 1.2, 1.8);
+    setFlying(true);
+    tweenRef.current = gsap.to(start, {
+      px: view.position.x,
+      py: view.position.y,
+      pz: view.position.z,
+      tx: view.target.x,
+      ty: view.target.y,
+      tz: view.target.z,
+      duration,
+      ease: "power3.inOut",
+      onUpdate: () => {
+        camera.position.set(start.px, start.py, start.pz);
+        if (controls) {
+          controls.target.set(start.tx, start.ty, start.tz);
+          controls.update();
+        } else {
+          camera.lookAt(start.tx, start.ty, start.tz);
+        }
+      },
+      onComplete: () => setFlying(false),
+    });
+    return () => {
+      tweenRef.current?.kill();
+    };
+  }, [view, reducedMotion, camera, setFlying, level]);
 
-  useFrame(() => {
-    if (controls.current) {
-      controls.current.target.copy(target.current);
-      controls.current.update();
-    }
-  });
+  useEffect(() => {
+    return () => {
+      tweenRef.current?.kill();
+    };
+  }, []);
 
-  const reduced = prefersReducedMotion();
+  const isSeatView = level === "SEAT" && !!seatLimits;
+
   return (
     <OrbitControls
-      ref={controls}
-      enablePan={false}
+      ref={controlsRef}
+      makeDefault
+      enabled={allowInput}
       enableDamping
-      dampingFactor={0.08}
-      minDistance={viewLevel === "SEAT" ? 0.2 : 7}
-      maxDistance={viewLevel === "SEAT" ? 2.4 : 48}
-      maxPolarAngle={Math.PI * 0.49}
-      autoRotate={mode === "backdrop" || (autoRotate && viewLevel === "OVERVIEW" && !reduced)}
-      autoRotateSpeed={mode === "backdrop" ? 0.18 : 0.28}
+      dampingFactor={0.09}
+      enablePan={false}
+      autoRotate={autoRotate && !reducedMotion}
+      autoRotateSpeed={AUTO_ROTATE_SPEED}
+      minPolarAngle={isSeatView ? seatLimits!.minPolarAngle : level === "OVERVIEW" ? overviewLimits.minPolarAngle : sectionLimits.minPolarAngle}
+      maxPolarAngle={isSeatView ? seatLimits!.maxPolarAngle : level === "OVERVIEW" ? overviewLimits.maxPolarAngle : sectionLimits.maxPolarAngle}
+      minDistance={isSeatView ? seatLimits!.minDistance : level === "OVERVIEW" ? overviewLimits.minDistance : sectionLimits.minDistance}
+      maxDistance={isSeatView ? seatLimits!.maxDistance : level === "OVERVIEW" ? overviewLimits.maxDistance : sectionLimits.maxDistance}
+      minAzimuthAngle={isSeatView ? seatLimits!.minAzimuthAngle : -Infinity}
+      maxAzimuthAngle={isSeatView ? seatLimits!.maxAzimuthAngle : Infinity}
+      enableZoom={!isSeatView}
       onStart={() => {
-        setAutoRotate(false);
-        if (resumeRotate.current !== null) window.clearTimeout(resumeRotate.current);
-      }}
-      onEnd={() => {
-        if (viewLevel === "OVERVIEW") {
-          resumeRotate.current = window.setTimeout(() => setAutoRotate(true), 4500);
-        }
+        // Any manual interaction stops the idle auto-rotation.
+        if (autoRotate) setAutoRotate(false);
       }}
     />
   );

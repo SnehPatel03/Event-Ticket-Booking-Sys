@@ -13,7 +13,7 @@ interface EventService {
   list(): Promise<unknown>;
   search(filters: EventSearch): Promise<unknown>;
   update(code: string, input: EventUpdate): Promise<unknown>;
-  delete(code: string): Promise<void>;
+  delete(code: string): Promise<{ archived: boolean }>;
   addSeats(code: string, seats: number): Promise<unknown>;
   getDetails(id: string): Promise<unknown>;
 }
@@ -41,6 +41,15 @@ export function listEventsController(service: EventService): RequestHandler {
   };
 }
 
+export function listAdminEventsController(service: {
+  listAll(): Promise<unknown>;
+}): RequestHandler {
+  return async (_request, response) => {
+    const events = await service.listAll();
+    response.status(200).json({ events });
+  };
+}
+
 export function searchEventsController(service: EventService): RequestHandler {
   return async (request, response) => {
     const events = await service.search(request.query as EventSearch);
@@ -60,8 +69,8 @@ export function updateEventController(service: EventService): RequestHandler {
 
 export function deleteEventController(service: EventService): RequestHandler {
   return async (request, response) => {
-    await service.delete(getPathParam(request.params.id));
-    response.status(204).send();
+    const result = await service.delete(getPathParam(request.params.id));
+    response.status(200).json(result);
   };
 }
 

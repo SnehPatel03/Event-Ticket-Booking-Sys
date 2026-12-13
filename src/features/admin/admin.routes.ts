@@ -15,6 +15,8 @@ import {
   findEventBookings,
 } from "../bookings/bookings.repository.js";
 import { eventIdParamSchema } from "../bookings/bookings.schemas.js";
+import { listAdminEventsController } from "../events/events.controller.js";
+import { listAllEventsService } from "../events/events.service.js";
 const bookingService = {
   getAllBookings: findAllBookings,
   getEventBookings: findEventBookings,
@@ -27,6 +29,7 @@ const handleEventBookings: RequestHandler =
 
 export const adminRouter = Router();
 adminRouter.use(authenticate, requireRole("admin"));
+adminRouter.get("/events", listAdminEventsController({ listAll: listAllEventsService }));
 adminRouter.get("/bookings", handleAllBookings);
 adminRouter.get(
   "/events/:eventId/bookings",

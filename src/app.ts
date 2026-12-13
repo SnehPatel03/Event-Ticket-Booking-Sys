@@ -25,6 +25,32 @@ import {
 
 export const app = express();
 
+const configuredOrigins = (process.env.CLIENT_ORIGINS ?? "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+app.use((request, response, next) => {
+  const origin = request.headers.origin;
+  const isLocalDevelopmentOrigin =
+    process.env.NODE_ENV !== "production" &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin ?? "");
+
+  if (origin && (configuredOrigins.includes(origin) || isLocalDevelopmentOrigin)) {
+    response.setHeader("Access-Control-Allow-Origin", origin);
+    response.vary("Origin");
+    response.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+    response.setHeader("Access-Control-Allow-Headers", "Authorization,Content-Type");
+    response.setHeader("Access-Control-Expose-Headers", "Date,X-Server-Time");
+  }
+
+  if (request.method === "OPTIONS") {
+    response.status(204).end();
+    return;
+  }
+  next();
+});
+
 app.use(express.json());
 app.use("/api/auth", authRouter);
 app.use("/api/admin", adminRouter);

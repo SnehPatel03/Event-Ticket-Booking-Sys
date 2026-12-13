@@ -2,7 +2,7 @@ export function EventCardSkeleton() {
   return (
     <div
       data-testid="event-card-skeleton"
-      className="animate-pulse overflow-hidden rounded-2xl border border-white/10 bg-navy-900 motion-reduce:animate-none"
+      className="animate-pulse overflow-hidden rounded-2xl border border-white/10 bg-navy-900"
     >
       <div className="aspect-video bg-white/10" />
       <div className="space-y-3 p-5">

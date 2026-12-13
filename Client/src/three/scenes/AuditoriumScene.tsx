@@ -1,43 +1,105 @@
-import { getAuditoriumLayout } from "./auditoriumLayout";
+import { useEffect, useMemo } from "react";
 
-export function AuditoriumScene() {
-  const layout = getAuditoriumLayout();
+import { makeScreenTexture } from "../venueParts";
+import { SectionStands } from "../SectionStands";
+import type { VenueSceneProps } from "../venueSceneRegistry";
+
+/**
+ * Auditorium: stage with a glowing screen, curved rising rows, aisles between
+ * the three sections, side walls and dim ceiling light strips.
+ */
+export function AuditoriumScene({
+  sections,
+  mode,
+  selectedSectionId,
+  onSelectSection,
+  showLabels,
+}: VenueSceneProps) {
+  const screenTexture = useMemo(() => makeScreenTexture("VENUX LIVE", "Frontier AI Summit 2030"), []);
+
+  useEffect(() => {
+    return () => screenTexture.dispose();
+  }, [screenTexture]);
 
   return (
     <group>
-      <mesh position={[0, 1.2, layout.stage.z]}>
-        <boxGeometry args={[layout.stage.width, layout.stage.height, layout.stage.depth]} />
-        <meshStandardMaterial color="#0c2839" emissive="#0b6e78" emissiveIntensity={0.75} />
+      <color attach="background" args={["#060b16"]} />
+      <fogExp2 attach="fog" args={["#060b16", 0.016]} />
+      <ambientLight intensity={0.3} color="#9db8dd" />
+      <spotLight
+        position={[0, 12, 2]}
+        angle={0.7}
+        penumbra={0.8}
+        intensity={260}
+        distance={45}
+        color="#cfe3ff"
+        target-position={[0, 1, -12]}
+      />
+      <pointLight position={[0, 7.5, -11]} intensity={90} distance={30} color="#5eead4" />
+
+      {/* Carpeted floor */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0, -2]} receiveShadow>
+        <planeGeometry args={[42, 40]} />
+        <meshStandardMaterial color="#131c2e" roughness={1} />
       </mesh>
-      <mesh position={[0, 0.25, -9]}>
-        <boxGeometry args={[18, 0.5, 7]} />
-        <meshStandardMaterial color="#a46b35" roughness={0.65} />
+
+      {/* Stage */}
+      <mesh position={[0, 0.5, -12]} receiveShadow castShadow>
+        <boxGeometry args={[13, 1, 5.5]} />
+        <meshStandardMaterial color="#1c2942" roughness={0.9} />
       </mesh>
-      <mesh position={[0, -0.1, -8.8]}>
-        <boxGeometry args={[16, 0.18, 5.5]} />
-        <meshStandardMaterial color="#c48746" roughness={0.8} />
+      {/* Stage edge glow */}
+      <mesh position={[0, 1.02, -9.2]}>
+        <boxGeometry args={[13, 0.06, 0.12]} />
+        <meshStandardMaterial color="#134e4a" emissive="#2dd4bf" emissiveIntensity={1.4} />
       </mesh>
-      {Array.from({ length: layout.rows }, (_, row) => (
-        <group key={row} position={[0, 0.5 + row * 0.62, 1 + row * 1.45]}>
-          <mesh position={[0, -0.22, 0]}>
-            <boxGeometry args={[24, 0.22, 1]} />
-            <meshStandardMaterial color="#172c3d" />
-          </mesh>
-          {Array.from({ length: layout.seatsPerRow }, (_, seat) => (
-            <mesh key={seat} position={[-10.8 + seat * 1.2, 0, 0]}>
-              <boxGeometry args={[0.78, 0.6, 0.74]} />
-              <meshStandardMaterial color={seat % layout.aisleEvery === 0 ? "#1b7d81" : "#17646d"} roughness={0.72} />
-            </mesh>
-          ))}
-        </group>
+
+      {/* Big screen */}
+      <mesh position={[0, 5.2, -14.6]}>
+        <planeGeometry args={[15, 6.4]} />
+        <meshBasicMaterial map={screenTexture} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 5.2, -14.7]}>
+        <planeGeometry args={[15.8, 7.2]} />
+        <meshStandardMaterial color="#0b1526" roughness={0.8} />
+      </mesh>
+
+      {/* Side walls */}
+      <mesh position={[-16.5, 5, -4]} rotation-y={Math.PI / 2}>
+        <planeGeometry args={[26, 10]} />
+        <meshStandardMaterial color="#0e1830" roughness={1} />
+      </mesh>
+      <mesh position={[16.5, 5, -4]} rotation-y={-Math.PI / 2}>
+        <planeGeometry args={[26, 10]} />
+        <meshStandardMaterial color="#0e1830" roughness={1} />
+      </mesh>
+      {/* Back wall */}
+      <mesh position={[0, 5, 15.5]}>
+        <planeGeometry args={[33, 10]} />
+        <meshStandardMaterial color="#0c1425" roughness={1} />
+      </mesh>
+
+      {/* Ceiling + dim light strips */}
+      <mesh position={[0, 10, -3]} rotation-x={Math.PI / 2}>
+        <planeGeometry args={[33, 26]} />
+        <meshStandardMaterial color="#0a1120" roughness={1} />
+      </mesh>
+      {[-9, -4.5, 0, 4.5, 9].map((x) => (
+        <mesh key={x} position={[x, 9.85, -3]}>
+          <boxGeometry args={[0.5, 0.08, 18]} />
+          <meshStandardMaterial color="#22344f" emissive="#7fb7ff" emissiveIntensity={0.55} />
+        </mesh>
       ))}
-      {Array.from({ length: layout.ceilingLights }, (_, light) => (
-        <pointLight key={light} position={[-10 + light * 2.5, 8, -8]} color="#f9bf72" intensity={8} distance={25} />
-      ))}
-      <mesh position={[0, 6, 0]}>
-        <boxGeometry args={[26, 0.4, 34]} />
-        <meshStandardMaterial color="#0a1b29" />
-      </mesh>
+
+      <SectionStands
+        sections={sections}
+        venueType="AUDITORIUM"
+        mode={mode}
+        selectedSectionId={selectedSectionId}
+        onSelectSection={onSelectSection}
+        interactive
+        showLabels={showLabels}
+      />
     </group>
   );
 }

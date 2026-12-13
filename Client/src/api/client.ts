@@ -1,16 +1,22 @@
-import {
-  getMockBooking,
-  getMockEvent,
-  getMockHold,
-  getMockSeat,
-  getMockSeats,
-  listMockEvents,
-} from "../mocks/catalog";
+import { mockDb } from "../mocks/mockDb";
 import type { AuthUser } from "../store/auth";
 import { useAuthStore } from "../store/auth";
 
 import type { EventSummary } from "../features/events/types";
-import { HOLD_MINUTES } from "../lib/constants";
+import type { Booking, Hold, Seat } from "../features/booking/types";
+import { ApiError, type ApiErrorBody } from "../lib/apiError";
+import {
+  autoSectionNames,
+  deriveSeatingPlan,
+  layoutSectionSeats,
+  layoutVenue,
+  sectionCameraPlacement,
+  type SeatingPlan,
+} from "../lib/venueGeometry";
+import type { VenueType } from "../features/events/types";
+
+export { ApiError };
+export type { ApiErrorBody };
 
 export interface ApiClientOptions {
   useMocks: boolean;
@@ -26,173 +32,179 @@ export interface EventSearchResult {
   };
 }
 
-type EventsPayload =
-  | EventSummary[]
-  | { events: EventSummary[]; pagination?: EventSearchResult["pagination"] };
-
-function normalizeEvents(payload: EventsPayload, page = 1): EventSearchResult {
-  if (Array.isArray(payload)) {
-    return { events: payload.map(normalizeEvent), pagination: { page, totalPages: 1 } };
-  }
-  return {
-    events: payload.events.map(normalizeEvent),
-    pagination: payload.pagination ?? { page, totalPages: 1 },
-  };
-}
-
 export interface AuthResult {
   token: string;
   user: AuthUser;
 }
 
-export interface ApiSeat {
-  eventSeatId: string;
-  sectionId: string;
-  sectionName: string;
-  rowLabel: string;
-  seatNumber: string;
-  posX: number;
-  posY: number;
-  posZ: number;
-  rotation: number;
-  status: "AVAILABLE" | "HELD" | "SOLD";
-  price: number;
-  heldByMe: boolean;
-  holdExpiresAt: string | null;
-  viewMetadata?: Record<string, unknown> | null;
-}
-
-export interface ApiBooking {
-  id: string;
-  reference: string;
-  status: string;
-  tickets: number;
-  totalPrice: number;
-  bookedAt: string;
-  canCancel: boolean;
-  event: {
-    id: string;
-    eventCode?: string;
-    name: string;
-    venue: string;
-    dateTime: string;
-    category?: string;
-  };
-  venue?: Record<string, unknown> | null;
-  seats: Array<{
-    eventSeatId: string;
-    sectionName: string;
-    rowLabel: string;
-    seatNumber: string;
-    price: number;
-  }>;
-}
-
-interface BackendSeat {
-  id: string;
-  status: ApiSeat["status"];
-  price: number | string;
-  holdUserId?: string | null;
-  holdExpiresAt?: string | null;
-  seat: {
-    id: string;
-    row: string;
-    number: string;
-    posX: number;
-    posY: number;
-    posZ: number;
-    rotation?: number;
-    viewMetadata?: Record<string, unknown> | null;
-    section?: { id: string; name: string };
-  };
-}
-
-function normalizeSeat(seat: BackendSeat): ApiSeat {
-  const userId = useAuthStore.getState().user?.id;
+function normalizeAuthResult(result: AuthResult): AuthResult {
   return {
-    eventSeatId: seat.id,
-    sectionId: seat.seat.section?.id ?? "",
-    sectionName: seat.seat.section?.name ?? "",
-    rowLabel: seat.seat.row,
-    seatNumber: seat.seat.number,
-    posX: seat.seat.posX,
-    posY: seat.seat.posY,
-    posZ: seat.seat.posZ,
-    rotation: seat.seat.rotation ?? 0,
-    status: seat.status,
-    price: Number(seat.price),
-    heldByMe: Boolean(userId && seat.holdUserId === userId),
-    holdExpiresAt: seat.holdExpiresAt ?? null,
-    viewMetadata: seat.seat.viewMetadata,
-  };
-}
-
-function normalizeBooking(raw: Record<string, any>): ApiBooking {
-  const event = raw.event ?? {};
-  const seatRows = raw.bookingSeats ?? [];
-  const eventDate = new Date(event.dateTime ?? 0).getTime();
-  const status = String(raw.status ?? "confirmed").toUpperCase();
-  return {
-    id: raw.id,
-    reference: raw.reference ?? raw.id,
-    status,
-    tickets: Number(raw.tickets ?? seatRows.length),
-    totalPrice: Number(raw.totalPrice ?? 0),
-    bookedAt: raw.bookedAt,
-    canCancel: status === "CONFIRMED" && eventDate > Date.now(),
-    event: {
-      id: event.id,
-      eventCode: event.eventCode ?? event.code,
-      name: event.name ?? event.title ?? "Event",
-      venue: event.venue ?? "",
-      dateTime: event.dateTime,
-      category: event.category,
+    ...result,
+    user: {
+      ...result.user,
+      role: result.user.role.toUpperCase() as AuthUser["role"],
     },
-    venue: event.venueDetails ?? null,
-    seats: seatRows.map((row: any) => {
-      const seat = row.eventSeat?.seat;
-      return {
-        eventSeatId: row.eventSeatId ?? row.id,
-        sectionName: seat?.section?.name ?? "",
-        rowLabel: seat?.row ?? "",
-        seatNumber: seat?.number ?? "",
-        price: Number(row.priceSnapshot ?? row.eventSeat?.price ?? 0),
-      };
-    }),
   };
 }
 
-export interface ApiErrorBody {
-  error: {
-    code: string;
-    message: string;
-    details?: unknown;
-  };
+function apiDateBound(value: string, endOfDay: boolean) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  return `${value}T${endOfDay ? "23:59:59.999" : "00:00:00.000"}Z`;
 }
 
-export class ApiError extends Error {
-  readonly code: string;
-  readonly status: number;
-  readonly details?: unknown;
+const serverClock = {
+  /** serverNow - clientNow, in ms. Updated from API responses. */
+  offsetMs: 0,
+};
 
-  constructor(status: number, body: ApiErrorBody) {
-    super(body.error.message);
-    this.name = "ApiError";
-    this.status = status;
-    this.code = body.error.code;
-    this.details = body.error.details;
+function recordServerTime(response: Response) {
+  const header =
+    response.headers.get("x-server-time") ?? response.headers.get("date");
+  if (!header) return;
+  const serverTime = Date.parse(header);
+  if (!Number.isNaN(serverTime)) {
+    serverClock.offsetMs = serverTime - Date.now();
   }
 }
 
-export function createApiClient(options: ApiClientOptions) {
-  let serverTimeOffsetMs = 0;
+type BackendEvent = Record<string, any>;
+type BackendSeat = Record<string, any>;
+type BackendBooking = Record<string, any>;
 
-  async function request<T>(
-    path: string,
-    init?: RequestInit,
-  ): Promise<T> {
+function asVec3(value: unknown, fallback = { x: 0, y: 0, z: 0 }) {
+  if (!value || typeof value !== "object") return fallback;
+  const point = value as Record<string, unknown>;
+  return {
+    x: Number(point.x) || 0,
+    y: Number(point.y) || 0,
+    z: Number(point.z) || 0,
+  };
+}
+
+function getVenueType(raw: BackendEvent): VenueType {
+  const savedType = raw.venueDetails?.venueType;
+  const descriptor = `${savedType ?? ""} ${raw.layout?.name ?? ""} ${raw.category ?? ""} ${raw.venue ?? ""}`.toUpperCase();
+  if (descriptor.includes("THEATRE") || descriptor.includes("THEATER")) return "THEATRE";
+  if (descriptor.includes("AUDITORIUM") || descriptor.includes("CONFERENCE")) return "AUDITORIUM";
+  return "STADIUM";
+}
+
+function normalizeEvent(raw: BackendEvent): EventSummary {
+  const venueType = getVenueType(raw);
+  const venueDetails = raw.venueDetails ?? {};
+  const ticketPrice = Number(raw.ticketPrice ?? raw.price ?? 0);
+  const sections = raw.sections ?? raw.layout?.sections ?? [];
+  const minPrice = Number(raw.priceRange?.min ?? ticketPrice);
+  return {
+    id: String(raw.id),
+    eventCode: String(raw.eventCode ?? raw.code ?? ""),
+    name: String(raw.name ?? raw.title ?? "Untitled event"),
+    venue: String(raw.venue ?? venueDetails.name ?? "Venue"),
+    category: String(raw.category ?? "event"),
+    dateTime: new Date(raw.dateTime ?? raw.startsAt ?? Date.now()).toISOString(),
+    ticketPrice,
+    seatsAvailable: Number(raw.seatsAvailable ?? raw.availableSeats ?? 0),
+    seatingMode: raw.seatingMode === "ASSIGNED" ? "ASSIGNED" : "GENERAL_ADMISSION",
+    imageUrl: raw.imageUrl ?? "",
+    venueDetails: {
+      id: String(venueDetails.id ?? ""),
+      name: String(venueDetails.name ?? raw.venue ?? "Venue"),
+      city: String(venueDetails.city ?? ""),
+      address: String(venueDetails.address ?? ""),
+      venueType,
+    },
+    layout: {
+      modelUrl: String(raw.layout?.name ?? "").startsWith("VenuX Procedural")
+        ? null
+        : raw.layout?.modelUrl ?? null,
+    },
+    sections: sections.map((section: BackendEvent, index: number) => ({
+      id: String(section.id),
+      name: String(section.name ?? `Section ${index + 1}`),
+      order: Number(section.order ?? index + 1),
+      cameraPosition: asVec3(section.cameraPosition, { x: 0, y: 15, z: 25 }),
+      cameraTarget: asVec3(section.cameraTarget),
+      priceFrom: Number(section.priceFrom ?? minPrice),
+    })),
+    published: raw.published ?? true,
+    archived: raw.archived ?? false,
+  };
+}
+
+function normalizeSeat(raw: BackendSeat): Seat {
+  const seat = raw.seat ?? raw;
+  const metadata = seat.viewMetadata;
+  return {
+    eventSeatId: String(raw.eventSeatId ?? raw.id),
+    rowLabel: String(seat.row ?? seat.rowLabel ?? "A"),
+    seatNumber: String(seat.number ?? seat.seatNumber ?? "1"),
+    posX: Number(seat.posX ?? 0),
+    posY: Number(seat.posY ?? 0),
+    posZ: Number(seat.posZ ?? 0),
+    rotation: Number(seat.rotation ?? 0),
+    status: raw.status ?? "AVAILABLE",
+    price: Number(raw.price ?? 0),
+    heldByMe: Boolean(raw.heldByMe) || Boolean(raw.holdUserId && raw.holdUserId === useAuthStore.getState().user?.id),
+    viewMetadata: metadata && typeof metadata === "object"
+      ? { eyeHeight: Number(metadata.eyeHeight ?? 1.6), lookAt: asVec3(metadata.lookAt, { x: 0, y: 1.5, z: 0 }) }
+      : { eyeHeight: 1.6, lookAt: { x: 0, y: 1.5, z: 0 } },
+  };
+}
+
+function normalizeHold(raw: BackendSeat[] | BackendSeat | null): Hold | null {
+  if (!raw) return null;
+  if (!Array.isArray(raw) && "eventSeatIds" in raw) return raw as Hold;
+  const holds = Array.isArray(raw) ? raw : [raw];
+  if (holds.length === 0) return null;
+  return {
+    eventSeatIds: holds.map((seat) => String(seat.eventSeatId ?? seat.id)),
+    expiresAt: String(holds.map((seat) => seat.holdExpiresAt).filter(Boolean).sort()[0] ?? ""),
+  };
+}
+
+function normalizeBooking(raw: BackendBooking): Booking {
+  const event = raw.event ?? {};
+  const venue = event.venueDetails ?? raw.venue ?? {};
+  const seats = (raw.bookingSeats ?? raw.seats ?? []).map((item: BackendEvent) => {
+    const eventSeat = item.eventSeat ?? item;
+    const physicalSeat = eventSeat.seat ?? {};
+    return {
+      eventSeatId: String(item.eventSeatId ?? eventSeat.id ?? ""),
+      section: String(physicalSeat.section?.name ?? item.section ?? ""),
+      rowLabel: String(physicalSeat.row ?? item.rowLabel ?? ""),
+      seatNumber: String(physicalSeat.number ?? item.seatNumber ?? ""),
+      price: Number(item.priceSnapshot ?? eventSeat.price ?? item.price ?? 0),
+    };
+  });
+  const status = String(raw.status ?? "confirmed").toUpperCase() as Booking["status"];
+  const dateTime = event.dateTime ? new Date(event.dateTime).toISOString() : new Date(0).toISOString();
+  return {
+    id: String(raw.id),
+    reference: String(raw.reference ?? `VX-${String(raw.id).slice(0, 8).toUpperCase()}`),
+    status,
+    tickets: Number(raw.tickets ?? seats.length),
+    totalPrice: Number(raw.totalPrice ?? 0),
+    bookedAt: raw.bookedAt ? new Date(raw.bookedAt).toISOString() : new Date().toISOString(),
+    canCancel: raw.canCancel ?? (status === "CONFIRMED" && Date.parse(dateTime) > Date.now()),
+    event: {
+      id: String(event.id ?? ""),
+      name: String(event.name ?? event.title ?? "Event"),
+      eventCode: String(event.eventCode ?? event.code ?? ""),
+      dateTime,
+      category: String(event.category ?? ""),
+    },
+    venue: {
+      name: String(venue.name ?? event.venue ?? "Venue"),
+      city: String(venue.city ?? ""),
+      address: String(venue.address ?? ""),
+    },
+    seats,
+  };
+}
+
+export function createApiClient(options: ApiClientOptions) {
+  async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const token = options.getToken();
-    const requestStartedAt = Date.now();
     const response = await fetch(`${options.apiBaseUrl}${path}`, {
       ...init,
       headers: {
@@ -201,16 +213,13 @@ export function createApiClient(options: ApiClientOptions) {
         ...init?.headers,
       },
     });
-    const serverDate = response.headers.get("Date");
-    if (serverDate) {
-      const parsedDate = Date.parse(serverDate);
-      if (Number.isFinite(parsedDate)) {
-        serverTimeOffsetMs = parsedDate - (requestStartedAt + Date.now()) / 2;
-      }
-    }
+    recordServerTime(response);
     if (response.status === 401) {
       useAuthStore.getState().clearSession();
-      if (window.location.pathname !== "/login" && window.location.pathname !== "/register") {
+      if (
+        window.location.pathname !== "/login" &&
+        window.location.pathname !== "/register"
+      ) {
         window.location.assign("/login");
       }
     }
@@ -223,63 +232,192 @@ export function createApiClient(options: ApiClientOptions) {
   }
 
   return {
-    getServerTimeOffset: () => serverTimeOffsetMs,
+    /** Server clock helpers: countdowns use expiresAt + this offset. */
+    clock: {
+      getOffsetMs: () => serverClock.offsetMs,
+      getServerNow: () => new Date(Date.now() + serverClock.offsetMs),
+    },
     auth: {
-      async login(input: {
-        email: string;
-        password: string;
-      }): Promise<AuthResult> {
+      async login(input: { email: string; password: string }): Promise<AuthResult> {
         if (options.useMocks) {
+          // Mock admins log in with any email starting with "admin".
           return {
             token: "mock-jwt",
             user: {
               id: "user-1",
               email: input.email,
-              role: "USER",
+              role: input.email.toLowerCase().startsWith("admin") ? "ADMIN" : "USER",
             },
           };
         }
-        const response = await request<AuthResult>("/api/auth/login", {
+        const result = await request<AuthResult>("/api/auth/login", {
           method: "POST",
           body: JSON.stringify(input),
         });
-        return normalizeAuthResult(response);
+        return normalizeAuthResult(result);
       },
-      async register(input: {
-        email: string;
-        password: string;
-      }): Promise<AuthResult> {
+      async register(input: { email: string; password: string }): Promise<AuthResult> {
         if (options.useMocks) {
           return {
             token: "mock-jwt",
-            user: {
-              id: "user-1",
-              email: input.email,
-              role: "USER",
-            },
+            user: { id: "user-1", email: input.email, role: "USER" },
           };
         }
-        const response = await request<AuthResult>("/api/auth/register", {
+        const result = await request<AuthResult>("/api/auth/register", {
           method: "POST",
           body: JSON.stringify(input),
         });
-        return normalizeAuthResult(response);
+        return normalizeAuthResult(result);
+      },
+    },
+    admin: {
+      async createEvent(input: {
+        name: string;
+        category: string;
+        dateTime: string;
+        ticketPrice: number;
+        seatingMode: "GENERAL_ADMISSION" | "ASSIGNED";
+        venue: { name: string; city: string; address: string; venueType: VenueType };
+        sectionCount: number;
+        totalSeats: number;
+      }): Promise<EventSummary> {
+        if (options.useMocks) return mockDb.adminCreateEvent(input);
+        const plan = deriveSeatingPlan(input.venue.venueType, input.sectionCount, input.totalSeats);
+        const venueResponse = await request<{ venue: { id: string } }>("/api/venues", {
+          method: "POST",
+          body: JSON.stringify({
+            name: input.venue.name,
+            city: input.venue.city,
+            address: input.venue.address,
+            country: "India",
+          }),
+        });
+        const layoutName = `VenuX Procedural ${input.venue.venueType}`;
+        const layoutResponse = await request<{ layout: { id: string } }>(`/api/venues/${venueResponse.venue.id}/layouts`, {
+          method: "POST",
+          body: JSON.stringify({
+            name: layoutName,
+            modelUrl: `https://procedural.venux.invalid/${input.venue.venueType.toLowerCase()}.glb`,
+          }),
+        });
+        const sectionNames = autoSectionNames(input.venue.venueType, input.sectionCount, plan.sectionsByTier);
+        const drafts = sectionNames.map((name, index) => ({
+          id: `draft-section-${index + 1}`,
+          name,
+          order: index + 1,
+          cameraPosition: { x: 0, y: 12, z: 20 },
+          cameraTarget: { x: 0, y: 0, z: 0 },
+          priceFrom: input.ticketPrice,
+        }));
+        const layout = layoutVenue(input.venue.venueType, drafts, plan);
+        const createdSections: Array<{ id: string; price: number }> = [];
+        for (let index = 0; index < drafts.length; index += 1) {
+          const draft = drafts[index];
+          const geometry = layout.sections.get(draft.id)!;
+          const camera = sectionCameraPlacement(geometry);
+          const sectionResponse = await request<{ section: { id: string } }>(`/api/layouts/${layoutResponse.layout.id}/sections`, {
+            method: "POST",
+            body: JSON.stringify({
+              name: draft.name,
+              order: draft.order,
+              cameraPosition: camera.position,
+              cameraTarget: camera.target,
+            }),
+          });
+          createdSections.push({ id: sectionResponse.section.id, price: input.ticketPrice });
+          if (input.seatingMode === "ASSIGNED") {
+            const placements = layoutSectionSeats(geometry);
+            for (let start = 0; start < placements.length; start += 500) {
+              const seats = placements.slice(start, start + 500).map((seat) => ({
+                row: seat.rowLabel,
+                number: seat.seatNumber,
+                posX: seat.x,
+                posY: seat.y,
+                posZ: seat.z,
+                rotation: seat.rotation,
+                viewMetadata: { eyeHeight: 1.6, lookAt: geometry.focusPoint },
+              }));
+              await request(`/api/sections/${sectionResponse.section.id}/seats`, {
+                method: "POST",
+                body: JSON.stringify({ seats }),
+              });
+            }
+          }
+        }
+        const eventResponse = await request<{ event: BackendEvent }>("/api/events", {
+          method: "POST",
+          body: JSON.stringify({
+            name: input.name,
+            category: input.category,
+            dateTime: input.dateTime,
+            ticketPrice: input.ticketPrice,
+            seatingMode: input.seatingMode,
+            venue: input.venue.name,
+            venueId: venueResponse.venue.id,
+            layoutId: layoutResponse.layout.id,
+            seatsAvailable: input.seatingMode === "ASSIGNED" ? plan.actualTotalSeats : input.totalSeats,
+          }),
+        });
+        if (input.seatingMode === "ASSIGNED") {
+          await request(`/api/events/${eventResponse.event.id}/seat-inventory`, {
+            method: "POST",
+            body: JSON.stringify({ prices: createdSections }),
+          });
+        }
+        const detail = await request<{ event: BackendEvent }>(`/api/events/${eventResponse.event.id}`);
+        return normalizeEvent(detail.event);
+      },
+      async previewSeatingPlan(
+        venueType: VenueType,
+        sectionCount: number,
+        totalSeats: number,
+      ): Promise<SeatingPlan> {
+        if (options.useMocks) return mockDb.previewSeatingPlan(venueType, sectionCount, totalSeats);
+        // The real backend exposes the same plan via the event detail layout;
+        // the preview falls back to the local deterministic engine.
+        return deriveSeatingPlan(venueType, sectionCount, totalSeats);
+      },
+      async updateEvent(id: string, input: Record<string, unknown>): Promise<EventSummary> {
+        if (options.useMocks) return mockDb.updateEvent(id, input);
+        const result = await request<{ event: BackendEvent }>(`/api/events/${id}`, {
+          method: "PUT",
+          body: JSON.stringify(input),
+        });
+        return normalizeEvent(result.event);
+      },
+      async listEvents(): Promise<EventSummary[]> {
+        if (options.useMocks) return mockDb.listAdminEvents();
+        const result = await request<{ events: BackendEvent[] }>("/api/admin/events");
+        return result.events.map(normalizeEvent);
+      },
+      async deleteEvent(id: string): Promise<{ archived: boolean }> {
+        if (options.useMocks) return mockDb.deleteEvent(id);
+        return request<{ archived: boolean }>(`/api/events/${id}`, { method: "DELETE" });
+      },
+      async addSeats(id: string, seats: number): Promise<EventSummary> {
+        if (options.useMocks) return mockDb.addSeats(id, seats);
+        const result = await request<{ event: BackendEvent }>(`/api/events/${id}/add-seats`, {
+          method: "POST",
+          body: JSON.stringify({ seats }),
+        });
+        return normalizeEvent(result.event);
+      },
+      async getBookings(): Promise<Booking[]> {
+        if (options.useMocks) return mockDb.listBookings();
+        const result = await request<{ bookings: BackendBooking[] }>("/api/admin/bookings");
+        return result.bookings.map(normalizeBooking);
       },
     },
     events: {
-      async list(): Promise<EventSearchResult> {
-        if (options.useMocks) {
-          return normalizeEvents(listMockEvents() as EventSummary[]);
-        }
-        const response = await request<EventsPayload>("/api/events");
-        return normalizeEvents(response);
+      async list(): Promise<EventSummary[]> {
+        if (options.useMocks) return mockDb.listEvents();
+        const result = await request<{ events: BackendEvent[] }>("/api/events");
+        return result.events.map(normalizeEvent);
       },
       async getDetail(id: string): Promise<EventSummary> {
-        if (options.useMocks) {
-          return getMockEvent(id) as EventSummary;
-        }
-        const response = await request<{ event: EventSummary }>(`/api/events/${id}`);
-        return normalizeEvent(response.event);
+        if (options.useMocks) return mockDb.getEvent(id);
+        const result = await request<{ event: BackendEvent }>(`/api/events/${id}`);
+        return normalizeEvent(result.event);
       },
       async search(filters: {
         name?: string;
@@ -291,219 +429,95 @@ export function createApiClient(options: ApiClientOptions) {
         maxPrice?: number;
         page?: number;
       }): Promise<EventSearchResult> {
-        if (options.useMocks) {
-          const query = filters.name?.toLowerCase();
-          const events = listMockEvents().filter((event) => {
-            if (query && !event.name.toLowerCase().includes(query)) return false;
-            if (filters.category && event.category !== filters.category) return false;
-            if (filters.venue && !event.venue.toLowerCase().includes(filters.venue.toLowerCase())) {
-              return false;
-            }
-            return true;
-          });
-          return normalizeEvents(events as EventSummary[], filters.page);
-        }
+        if (options.useMocks) return mockDb.searchEvents(filters);
         const params = new URLSearchParams();
         Object.entries(filters).forEach(([key, value]) => {
           if (value !== undefined) {
-            params.set(key, String(value));
+            const normalized = key === "dateFrom"
+              ? apiDateBound(String(value), false)
+              : key === "dateTo"
+                ? apiDateBound(String(value), true)
+                : value;
+            params.set(key, String(normalized));
           }
         });
-        const response = await request<EventsPayload>(
-          `/api/events/search?${params.toString()}`,
-        );
-        return normalizeEvents(response, filters.page);
+        const result = await request<{ events: BackendEvent[] }>(`/api/events/search?${params.toString()}`);
+        return { events: result.events.map(normalizeEvent), pagination: { page: filters.page ?? 1, totalPages: 1 } };
       },
     },
     seats: {
-      async list(eventId: string, sectionId: string): Promise<ApiSeat[]> {
-        if (options.useMocks) {
-          const event = getMockEvent(eventId);
-          const section = event?.sections.find((item) => item.id === sectionId);
-          return getMockSeats(sectionId).map((seat) => ({
-            ...seat,
-            sectionId,
-            sectionName: section?.name ?? "",
-            holdExpiresAt: seat.status === "HELD" ? getMockHold().expiresAt : null,
-          })) as ApiSeat[];
-        }
-        const response = await request<{ seats: BackendSeat[] }>(
-          `/api/events/${eventId}/seats?sectionId=${encodeURIComponent(sectionId)}`,
-        );
-        return response.seats.map(normalizeSeat);
+      async getSection(eventId: string, sectionId: string): Promise<Seat[]> {
+        if (options.useMocks) return mockDb.getSectionSeats(eventId, sectionId);
+        const result = await request<{ seats: BackendSeat[] }>(`/api/events/${eventId}/seats?sectionId=${encodeURIComponent(sectionId)}`);
+        return result.seats.map(normalizeSeat);
       },
-      async get(eventId: string, eventSeatId: string): Promise<ApiSeat> {
-        if (options.useMocks) {
-          const seat = getMockSeat(eventSeatId);
-          if (!seat) {
-            throw new ApiError(404, {
-              error: { code: "EVENT_SEAT_NOT_FOUND", message: "Event seat not found" },
-            });
-          }
-          return {
-            ...seat,
-            sectionId: eventSeatId.split("-").slice(0, 2).join("-"),
-            sectionName: "",
-            holdExpiresAt: null,
-          };
-        }
-        const response = await request<{ seat: BackendSeat }>(
-          `/api/events/${eventId}/seats/${eventSeatId}`,
-        );
-        return normalizeSeat(response.seat);
+      async getSeat(eventId: string, eventSeatId: string): Promise<Seat> {
+        if (options.useMocks) return mockDb.getSeat(eventId, eventSeatId);
+        const result = await request<{ seat: BackendSeat }>(`/api/events/${eventId}/seats/${eventSeatId}`);
+        return normalizeSeat(result.seat);
       },
     },
     holds: {
-      async create(eventId: string, eventSeatIds: string[]) {
-        if (options.useMocks) {
-          const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
-          return {
-            holds: eventSeatIds
-              .map((id) => getMockSeat(id))
-              .filter((seat): seat is NonNullable<typeof seat> => Boolean(seat))
-              .map((seat) => ({
-                ...seat,
-                sectionId: "",
-                sectionName: "",
-                holdExpiresAt: expiresAt,
-              })),
-            expiresAt,
-          };
-        }
-        const response = await request<{ holds: BackendSeat[] }>(`/api/events/${eventId}/holds`, {
+      async create(eventId: string, eventSeatIds: string[]): Promise<Hold> {
+        if (options.useMocks) return mockDb.createHold(eventId, eventSeatIds);
+        const result = await request<{ holds: BackendSeat[] }>(`/api/events/${eventId}/holds`, {
           method: "POST",
           body: JSON.stringify({ eventSeatIds }),
         });
-        const holds = response.holds.map(normalizeSeat);
-        return { holds, expiresAt: getEarliestExpiry(holds) };
+        return normalizeHold(result.holds) ?? { eventSeatIds: [], expiresAt: "" };
       },
-      async getMine(eventId: string) {
+      async getMine(eventId: string): Promise<Hold | null> {
+        if (options.useMocks) return mockDb.getMyHold(eventId);
+        const result = await request<{ holds: BackendSeat[] }>(`/api/events/${eventId}/holds/me`);
+        return normalizeHold(result.holds);
+      },
+      async cancel(eventId: string): Promise<void> {
         if (options.useMocks) {
-          return { holds: [] as ApiSeat[], expiresAt: null };
+          await mockDb.cancelHold(eventId);
+          return;
         }
-        const response = await request<{ holds: BackendSeat[] }>(`/api/events/${eventId}/holds/me`);
-        const holds = response.holds.map(normalizeSeat);
-        return { holds, expiresAt: getEarliestExpiry(holds) };
-      },
-      async release(eventId: string) {
-        if (options.useMocks) return;
-        await request<void>(`/api/events/${eventId}/holds`, { method: "DELETE" });
+        await request<void>(`/api/events/${eventId}/holds`, {
+          method: "DELETE",
+        });
       },
     },
     bookings: {
-      async book(eventId: string, input: { tickets: number } | { eventSeatIds: string[] }) {
-        if (options.useMocks) {
-          const mock = getMockBooking(`mock-booking-${Date.now()}`);
-          const event = getMockEvent(eventId);
-          return {
-            booking: {
-              ...mock,
-              tickets: "tickets" in input ? input.tickets : input.eventSeatIds.length,
-              event: {
-                ...mock.event,
-                id: eventId,
-                name: event?.name ?? mock.event.name,
-                venue: event?.venue ?? mock.event.venue,
-                dateTime: event?.dateTime ?? mock.event.dateTime,
-              },
-            },
-          };
-        }
-        const response = await request<{ booking: Record<string, any> }>(
-          `/api/events/${eventId}/book`,
-          { method: "POST", body: JSON.stringify(input) },
-        );
-        return { booking: normalizeBooking(response.booking) };
+      async create(
+        eventId: string,
+        payload: { eventSeatIds?: string[]; tickets?: number },
+      ): Promise<Booking> {
+        if (options.useMocks) return mockDb.book(eventId, payload);
+        const result = await request<{ booking: BackendBooking }>(`/api/events/${eventId}/book`, {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        return normalizeBooking(result.booking);
       },
-      async listMine(): Promise<ApiBooking[]> {
-        if (options.useMocks) return [getMockBooking()];
-        const response = await request<{ bookings: Record<string, any>[] }>("/api/bookings/me");
-        return response.bookings.map(normalizeBooking);
+      async getMine(): Promise<Booking[]> {
+        if (options.useMocks) return mockDb.listBookings();
+        const result = await request<{ bookings: Booking[] }>("/api/bookings/me");
+        return result.bookings.map(normalizeBooking);
       },
-      async get(bookingId: string): Promise<ApiBooking> {
-        if (options.useMocks) return getMockBooking(bookingId);
-        const response = await request<{ booking: Record<string, any> }>(`/api/bookings/${bookingId}`);
-        return normalizeBooking(response.booking);
+      async get(bookingId: string): Promise<Booking> {
+        if (options.useMocks) return mockDb.getBooking(bookingId);
+        const result = await request<{ booking: BackendBooking }>(`/api/bookings/${bookingId}`);
+        return normalizeBooking(result.booking);
       },
-      async cancel(bookingId: string): Promise<ApiBooking> {
-        const response = await request<{ booking: Record<string, any> }>(`/api/bookings/${bookingId}/cancel`, { method: "POST" });
-        return normalizeBooking(response.booking);
-      },
-    },
-    admin: {
-      async createEvent(input: Record<string, unknown>) {
-        return request<{ event: EventSummary }>("/api/events", { method: "POST", body: JSON.stringify(input) });
-      },
-      async updateEvent(id: string, input: Record<string, unknown>) {
-        return request<{ event: EventSummary }>(`/api/events/${id}`, { method: "PUT", body: JSON.stringify(input) });
-      },
-      async deleteEvent(id: string) {
-        await request<void>(`/api/events/${id}`, { method: "DELETE" });
-      },
-      async addSeats(id: string, seats: number) {
-        return request<{ event: EventSummary }>(`/api/events/${id}/add-seats`, { method: "POST", body: JSON.stringify({ seats }) });
-      },
-      async listBookings() {
-        const response = await request<{ bookings: Record<string, any>[] }>("/api/admin/bookings");
-        return response.bookings.map(normalizeBooking);
-      },
-      async listVenues() {
-        const response = await request<{ venues: Array<Record<string, any>> }>("/api/venues");
-        return response.venues;
-      },
-      async createVenue(input: Record<string, unknown>) {
-        return request<{ venue: Record<string, unknown> }>("/api/venues", { method: "POST", body: JSON.stringify(input) });
-      },
-      async listLayouts(venueId: string) {
-        const response = await request<{ layouts: Array<Record<string, any>> }>(`/api/venues/${venueId}/layouts`);
-        return response.layouts;
-      },
-      async createLayout(venueId: string, input: Record<string, unknown>) {
-        return request<{ layout: Record<string, unknown> }>(`/api/venues/${venueId}/layouts`, { method: "POST", body: JSON.stringify(input) });
-      },
-      async listSections(layoutId: string) {
-        const response = await request<{ sections: Array<Record<string, any>> }>(`/api/layouts/${layoutId}/sections`);
-        return response.sections;
-      },
-      async createSection(layoutId: string, input: Record<string, unknown>) {
-        return request<{ section: Record<string, unknown> }>(`/api/layouts/${layoutId}/sections`, { method: "POST", body: JSON.stringify(input) });
-      },
-      async createSeats(sectionId: string, seats: Array<Record<string, unknown>>) {
-        return request<{ result: unknown }>(`/api/sections/${sectionId}/seats`, { method: "POST", body: JSON.stringify({ seats }) });
-      },
-      async setSeatPricing(eventId: string, prices: Array<{ sectionId: string; price: number }>) {
-        return request<{ result: unknown }>(`/api/events/${eventId}/seat-pricing`, { method: "PATCH", body: JSON.stringify({ prices }) });
+      async cancel(bookingId: string): Promise<Booking> {
+        if (options.useMocks) return mockDb.cancelBooking(bookingId);
+        const result = await request<{ booking: BackendBooking }>(`/api/bookings/${bookingId}/cancel`, { method: "POST" });
+        return normalizeBooking(result.booking);
       },
     },
   };
 }
 
-function normalizeAuthResult(result: AuthResult): AuthResult {
-  return {
-    ...result,
-    user: { ...result.user, role: result.user.role.toUpperCase() as AuthUser["role"] },
-  };
-}
-
-function normalizeEvent(event: EventSummary): EventSummary {
-  return {
-    ...event,
-    eventCode: event.eventCode ?? (event as EventSummary & { code?: string }).code ?? "",
-    name: event.name ?? (event as EventSummary & { title?: string }).title ?? "Untitled event",
-    ticketPrice: Number(event.ticketPrice ?? (event as EventSummary & { price?: number }).price ?? 0),
-    seatsAvailable: Number(event.seatsAvailable ?? (event as EventSummary & { availableSeats?: number }).availableSeats ?? 0),
-    venueDetails: event.venueDetails ?? { name: event.venue },
-    layout: event.layout ?? { modelUrl: "" },
-    sections: event.sections ?? [],
-  };
-}
-
-function getEarliestExpiry(seats: ApiSeat[]) {
-  return seats.map((seat) => seat.holdExpiresAt).filter((value): value is string => Boolean(value)).sort()[0] ?? null;
-}
+export type ApiClient = ReturnType<typeof createApiClient>;
 
 export const apiClient = createApiClient({
   useMocks: import.meta.env.VITE_USE_MOCKS === "true",
   apiBaseUrl: import.meta.env.VITE_API_URL ?? "http://localhost:3000",
   getToken: () => sessionStorage.getItem("venux-auth-token"),
 });
+
+export const useMocks = import.meta.env.VITE_USE_MOCKS === "true";

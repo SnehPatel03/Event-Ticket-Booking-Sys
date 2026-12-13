@@ -30,6 +30,7 @@ export interface EventUpdate {
   venueId?: string;
   layoutId?: string;
   seatingMode?: "GENERAL_ADMISSION" | "ASSIGNED";
+  published?: boolean;
 }
 
 export interface EventSearch {
@@ -112,6 +113,12 @@ export async function findUpcomingEvents(now: Date) {
   });
 }
 
+export async function findAllEvents() {
+  return getDb().event.findMany({
+    orderBy: { dateTime: "asc" },
+  });
+}
+
 export async function searchEvents(filters: EventSearch, now: Date) {
   const where: Prisma.EventWhereInput = {
     dateTime: {
@@ -165,19 +172,21 @@ export async function updateEvent(id: string, input: EventUpdate) {
   }
 }
 
-export async function deleteEvent(id: string) {
+export async function deleteEvent(id: string): Promise<boolean> {
   return getDb().$transaction(async (transaction) => {
     const bookingCount = await transaction.booking.count({
       where: { eventId: id },
     });
     if (bookingCount > 0) {
-      return transaction.event.update({
+      await transaction.event.update({
         where: { id },
         data: { archived: true },
       });
+      return true;
     }
     try {
       await transaction.event.delete({ where: { id } });
+      return false;
     } catch (error) {
       if (isPrismaRequestError(error) && error.code === "P2025") {
         throw createAppError(404, "Event not found", "EVENT_NOT_FOUND");
@@ -259,6 +268,7 @@ function toDatabaseEventUpdate(
       ? { connect: { id: input.layoutId } }
       : undefined,
     seatingMode: input.seatingMode,
+    published: input.published,
   };
 }
 

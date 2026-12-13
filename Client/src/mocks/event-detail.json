@@ -1,215 +1,56 @@
 {
   "id": "event-1",
   "eventCode": "EVT-VENUX-001",
-  "name": "VenuX Arena Night",
-  "venue": "VenuX Stadium",
-  "category": "sport",
-  "dateTime": "2030-06-14T18:30:00Z",
-  "ticketPrice": 2100,
-  "seatsAvailable": 86,
+  "name": "VenuX Arena Show",
+  "venue": "VenuX Arena",
+  "category": "concert",
+  "dateTime": "2030-07-18T14:00:00Z",
+  "ticketPrice": 2200,
+  "seatsAvailable": 1210,
   "seatingMode": "ASSIGNED",
-  "imageUrl": null,
+  "imageUrl": "",
   "venueDetails": {
-    "name": "VenuX Stadium",
+    "id": "venue-1",
+    "name": "VenuX Arena",
     "city": "Mumbai",
-    "address": "1 Floodlight Drive",
+    "address": "1 Future Avenue, Bandra Kurla Complex",
     "venueType": "STADIUM"
   },
   "layout": {
-    "modelUrl": ""
+    "modelUrl": "/models/venux-arena.glb"
   },
   "sections": [
     {
-      "id": "stadium-101",
+      "id": "event-1-sec-1",
       "name": "Section 101",
       "order": 1,
       "cameraPosition": {
-        "x": 1.102182119232618e-15,
-        "y": 11,
-        "z": -18
+        "x": -8.6,
+        "y": 5.4,
+        "z": 24.4
       },
       "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
+        "x": -3.5,
+        "y": 2.5,
+        "z": 7.6
       },
-      "priceFrom": 4500
+      "priceFrom": 2200
     },
     {
-      "id": "stadium-102",
+      "id": "event-1-sec-2",
       "name": "Section 102",
       "order": 2,
       "cameraPosition": {
-        "x": 8.999999999999998,
-        "y": 11,
-        "z": -15.588457268119896
+        "x": -16.8,
+        "y": 5.4,
+        "z": 18.9
       },
       "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
+        "x": -6.9,
+        "y": 2.5,
+        "z": 5.9
       },
-      "priceFrom": 3200
-    },
-    {
-      "id": "stadium-103",
-      "name": "Section 103",
-      "order": 3,
-      "cameraPosition": {
-        "x": 15.588457268119894,
-        "y": 11,
-        "z": -9
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 2100
-    },
-    {
-      "id": "stadium-104",
-      "name": "Section 104",
-      "order": 4,
-      "cameraPosition": {
-        "x": 18,
-        "y": 11,
-        "z": 0
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 4500
-    },
-    {
-      "id": "stadium-105",
-      "name": "Section 105",
-      "order": 5,
-      "cameraPosition": {
-        "x": 15.588457268119896,
-        "y": 11,
-        "z": 8.999999999999996
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 3200
-    },
-    {
-      "id": "stadium-106",
-      "name": "Section 106",
-      "order": 6,
-      "cameraPosition": {
-        "x": 8.999999999999998,
-        "y": 11,
-        "z": 15.588457268119896
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 2100
-    },
-    {
-      "id": "stadium-107",
-      "name": "Section 107",
-      "order": 7,
-      "cameraPosition": {
-        "x": 1.102182119232618e-15,
-        "y": 11,
-        "z": 18
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 4500
-    },
-    {
-      "id": "stadium-108",
-      "name": "Section 108",
-      "order": 8,
-      "cameraPosition": {
-        "x": -9.000000000000004,
-        "y": 11,
-        "z": 15.588457268119894
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 3200
-    },
-    {
-      "id": "stadium-109",
-      "name": "Section 109",
-      "order": 9,
-      "cameraPosition": {
-        "x": -15.588457268119893,
-        "y": 11,
-        "z": 9.000000000000005
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 2100
-    },
-    {
-      "id": "stadium-110",
-      "name": "Section 110",
-      "order": 10,
-      "cameraPosition": {
-        "x": -18,
-        "y": 11,
-        "z": 2.204364238465236e-15
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 4500
-    },
-    {
-      "id": "stadium-111",
-      "name": "Section 111",
-      "order": 11,
-      "cameraPosition": {
-        "x": -15.588457268119894,
-        "y": 11,
-        "z": -9.000000000000002
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 3200
-    },
-    {
-      "id": "stadium-112",
-      "name": "Section 112",
-      "order": 12,
-      "cameraPosition": {
-        "x": -9.000000000000007,
-        "y": 11,
-        "z": -15.588457268119893
-      },
-      "cameraTarget": {
-        "x": 0,
-        "y": 0.4,
-        "z": 0
-      },
-      "priceFrom": 2100
+      "priceFrom": 2600
     }
   ]
 }

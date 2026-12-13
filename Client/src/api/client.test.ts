@@ -18,9 +18,9 @@ describe("createApiClient", () => {
     expect(event).toMatchObject({
       id: "event-1",
       eventCode: "EVT-VENUX-001",
-      name: "VenuX Arena Night",
-      venue: "VenuX Stadium",
-      category: "sport",
+      name: "VenuX Arena Show",
+      venue: "VenuX Arena",
+      category: "concert",
       dateTime: expect.any(String),
       ticketPrice: expect.any(Number),
       seatsAvailable: expect.any(Number),

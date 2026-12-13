@@ -1,87 +1,95 @@
-import type { ApiSeat } from "../api/client";
-import type { VenueSection } from "./types";
+import { useMemo } from "react";
+
+import { SEAT_COLORS_CSS } from "../lib/colors";
+import { formatCurrency } from "../lib/format";
+import type { Seat } from "../features/booking/types";
 
 export interface Fallback2DProps {
-  sections: VenueSection[];
-  seats: ApiSeat[];
-  selectedSectionId?: string | null;
-  selectedSeatIds?: string[];
-  onSelectSection?(sectionId: string): void;
-  onToggleSeat?(seat: ApiSeat): void;
+  sectionName: string;
+  seats: Seat[];
+  selectedIds: string[];
+  onToggleSeat(seat: Seat): void;
 }
 
-export function Fallback2D({
-  sections,
-  seats,
-  selectedSeatIds = [],
-  selectedSectionId,
-  onSelectSection,
-  onToggleSeat,
-}: Fallback2DProps) {
+/**
+ * Accessible SVG seat map used when WebGL is unavailable, the device is weak,
+ * or the user prefers the 2D map. Same selection rules as the 3D picker.
+ */
+export function Fallback2D({ sectionName, seats, selectedIds, onToggleSeat }: Fallback2DProps) {
+  const rows = useMemo(() => {
+    const grouped = new Map<string, Seat[]>();
+    [...seats]
+      .sort((a, b) => {
+        if (a.rowLabel !== b.rowLabel) return a.rowLabel.localeCompare(b.rowLabel);
+        return Number(a.seatNumber) - Number(b.seatNumber);
+      })
+      .forEach((seat) => {
+        if (!grouped.has(seat.rowLabel)) grouped.set(seat.rowLabel, []);
+        grouped.get(seat.rowLabel)!.push(seat);
+      });
+    return [...grouped.entries()];
+  }, [seats]);
+
+  const seatSize = 26;
+  const gap = 6;
+  const width = Math.max(...rows.map(([, rowSeats]) => rowSeats.length), 1) * (seatSize + gap) + 60;
+
+  const colorFor = (seat: Seat) => {
+    if (selectedIds.includes(seat.eventSeatId)) return SEAT_COLORS_CSS.selected;
+    if (seat.status === "SOLD") return SEAT_COLORS_CSS.sold;
+    if (seat.status === "HELD") return seat.heldByMe ? SEAT_COLORS_CSS.myHold : SEAT_COLORS_CSS.heldByOther;
+    return SEAT_COLORS_CSS.available;
+  };
+
   return (
-    <div
-      className="flex min-h-[360px] flex-col items-center justify-center gap-5 rounded-3xl border border-white/10 bg-navy-900 p-6"
-      role="region"
-      aria-label="2D venue map"
-    >
-      <svg viewBox="0 0 640 340" className="w-full max-w-3xl" role="img" aria-label="Venue section map">
-        <ellipse cx="320" cy="180" rx="265" ry="135" fill="#102238" stroke="#2dd4bf" strokeWidth="3" />
-        <ellipse cx="320" cy="180" rx="135" ry="58" fill="#147b51" stroke="#4ade80" strokeWidth="2" />
-        <text x="320" y="185" fill="white" textAnchor="middle" fontSize="18">
-          VENUE FLOOR
-        </text>
-        {sections.map((section, index) => {
-          const angle = (index / Math.max(sections.length, 1)) * Math.PI * 2 - Math.PI / 2;
-          const x = 320 + Math.cos(angle) * 198;
-          const y = 180 + Math.sin(angle) * 92;
-          return (
-            <g
-              key={section.id}
-              role="button"
-              tabIndex={0}
-              aria-label={`Select section ${section.name}`}
-              onClick={() => onSelectSection?.(section.id)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") onSelectSection?.(section.id);
-              }}
-              className="cursor-pointer"
-            >
-              <circle
-                cx={x}
-                cy={y}
-                r="24"
-                fill={section.id === selectedSectionId ? "#fbbf24" : "#168d91"}
-                stroke="#d9fffa"
-                strokeWidth="2"
-              />
-              <text x={x} y={y + 5} fill="#06111d" textAnchor="middle" fontSize="12" fontWeight="700">
-                {section.name.slice(0, 5)}
-              </text>
-            </g>
-          );
-        })}
+    <div className="flex h-full w-full flex-col items-center overflow-auto bg-navy-950/60 p-6" data-testid="fallback-2d">
+      <p className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-teal-300">
+        {sectionName} — seat map
+      </p>
+      <svg
+        role="group"
+        aria-label={`Seat map for ${sectionName}`}
+        width={width}
+        height={rows.length * (seatSize + gap) + 40}
+        className="max-w-full"
+      >
+        {rows.map(([rowLabel, rowSeats], rowIndex) => (
+          <g key={rowLabel} transform={`translate(0, ${rowIndex * (seatSize + gap) + 8})`}>
+            <text x={8} y={seatSize / 2 + 4} fill="#94a3b8" fontSize={13} fontWeight={600}>
+              {rowLabel}
+            </text>
+            {rowSeats.map((seat, seatIndex) => {
+              const unavailable = seat.status !== "AVAILABLE" && !selectedIds.includes(seat.eventSeatId);
+              return (
+                <rect
+                  key={seat.eventSeatId}
+                  x={44 + seatIndex * (seatSize + gap)}
+                  y={0}
+                  width={seatSize}
+                  height={seatSize}
+                  rx={7}
+                  fill={colorFor(seat)}
+                  opacity={unavailable ? 0.55 : 1}
+                  role="button"
+                  tabIndex={unavailable ? -1 : 0}
+                  aria-label={`Row ${seat.rowLabel} seat ${seat.seatNumber}, ${formatCurrency(seat.price)}, ${
+                    unavailable ? "unavailable" : selectedIds.includes(seat.eventSeatId) ? "selected" : "available"
+                  }`}
+                  className="cursor-pointer transition-transform focus:outline-none focus-visible:stroke-2 focus-visible:stroke-amber-300 hover:scale-110"
+                  onClick={() => onToggleSeat(seat)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      onToggleSeat(seat);
+                    }
+                  }}
+                />
+              );
+            })}
+          </g>
+        ))}
       </svg>
-      {seats.length > 0 && (
-        <div className="flex max-h-44 flex-wrap justify-center gap-2 overflow-y-auto" aria-label="Seats">
-          {seats.map((seat) => (
-            <button
-              key={seat.eventSeatId}
-              type="button"
-              disabled={seat.status !== "AVAILABLE" && !seat.heldByMe}
-              aria-pressed={selectedSeatIds.includes(seat.eventSeatId)}
-              onClick={() => onToggleSeat?.(seat)}
-              className={`rounded-md border px-2 py-1 text-xs ${
-                selectedSeatIds.includes(seat.eventSeatId)
-                  ? "border-amber-300 bg-amber-400 text-navy-950"
-                  : "border-teal-300/30 bg-teal-400/10 text-teal-100"
-              }`}
-            >
-              {seat.rowLabel}
-              {seat.seatNumber}
-            </button>
-          ))}
-        </div>
-      )}
+      <p className="mt-4 text-xs text-slate-500">Front rows are closest to the stage. Teal = available, amber = yours.</p>
     </div>
   );
 }
