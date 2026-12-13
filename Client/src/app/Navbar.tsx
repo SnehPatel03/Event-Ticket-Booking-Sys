@@ -33,9 +33,10 @@ export function Navbar() {
         <Link
           to="/events"
           aria-label="VenuX home"
-          className="shrink-0 text-2xl font-black tracking-tight text-ink"
+          className="flex shrink-0 items-center gap-2 text-2xl font-black tracking-tight text-ink"
         >
-          Venu<span className="bg-primary px-1">X</span>
+          <img src="/venux-mark.svg" alt="" className="size-8 rounded-sm" />
+          <span>Venu<span className="bg-primary px-1">X</span></span>
         </Link>
 
         <Button
