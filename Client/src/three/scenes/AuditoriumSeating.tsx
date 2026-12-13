@@ -3,9 +3,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { sectionPriceTierColor } from "../../lib/colors";
-import { layoutSectionSeats, type AuditoriumRowLayout, type SectionArcGeometry } from "../../lib/venueGeometry";
+import { layoutSectionSeats, type AuditoriumRowLayout, type SectionArcGeometry, type VenueLayout } from "../../lib/venueGeometry";
 import type { EventSection } from "../../features/events/types";
-import { useVenueLayout } from "../hooks/useSectionLayout";
 import { BoxInstances, type BoxInstance } from "./AuditoriumHall";
 import type { QualityTier } from "../hooks/useAdaptiveQuality";
 
@@ -212,6 +211,7 @@ export function AuditoriumSeating({
   selectedSectionId,
   onSelectSection,
   qualityTier,
+  layout,
   hoveredSectionId,
   onHoverSection,
 }: {
@@ -220,10 +220,10 @@ export function AuditoriumSeating({
   selectedSectionId: string | null;
   onSelectSection(sectionId: string): void;
   qualityTier: QualityTier;
+  layout: VenueLayout;
   hoveredSectionId: string | null;
   onHoverSection(sectionId: string | null): void;
 }) {
-  const layout = useVenueLayout(sections, "AUDITORIUM");
   const aisles = useMemo(
     () => buildAisleInstances(sections, layout.sections),
     [sections, layout],

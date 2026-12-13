@@ -61,7 +61,7 @@ export function AuditoriumScene({
   return (
     <group>
       <color attach="background" args={["#0d1520"]} />
-      <fogExp2 attach="fog" args={["#111b27", qualityTier >= 2 ? 0.004 : 0.002]} />
+      {qualityTier >= 2 && <fogExp2 attach="fog" args={["#111b27", 0.0015]} />}
       <AuditoriumHall qualityTier={qualityTier} />
       <AuditoriumStage qualityTier={qualityTier} />
 
@@ -71,6 +71,7 @@ export function AuditoriumScene({
         selectedSectionId={selectedSectionId}
         onSelectSection={onSelectSection}
         qualityTier={qualityTier}
+        layout={layout}
         hoveredSectionId={hoveredSectionId}
         onHoverSection={setHoveredSectionId}
       />
