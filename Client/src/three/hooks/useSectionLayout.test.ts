@@ -16,6 +16,18 @@ describe("useSectionLayout", () => {
     expect(first.map((section) => section.id)).toEqual(["a", "b", "c"]);
   });
 
+  it("does not overlap stadium section positions", () => {
+    const layout = useSectionLayout(
+      Array.from({ length: 8 }, (_, index) => ({
+        id: `s-${index}`,
+        name: String(index),
+        order: index,
+      })),
+      "STADIUM",
+    );
+    expect(new Set(layout.map(({ position }) => position.join(","))).size).toBe(8);
+  });
+
   it("separates auditorium blocks into a rising grid", () => {
     const layout = useSectionLayout(sections, "AUDITORIUM");
     expect(layout).toHaveLength(sections.length);

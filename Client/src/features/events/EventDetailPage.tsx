@@ -76,7 +76,7 @@ export function EventDetailPage() {
       </div>
 
       <Suspense fallback={<div className="h-[60vh] min-h-[420px] animate-pulse rounded-3xl bg-white/5 motion-reduce:animate-none" />}>
-        <VenueCanvas venueType={sceneType} sections={event.sections ?? []} modelUrl={event.layout?.modelUrl} selectedSectionId={selectedSectionId} onSelectSection={(id) => { setSelectedSectionId(id); setViewLevel("SECTION"); }} viewLevel={viewLevel} className="h-[68vh] min-h-[460px] w-full" />
+        <VenueCanvas mode="backdrop" venueType={sceneType} sections={event.sections ?? []} modelUrl={event.layout?.modelUrl} selectedSectionId={selectedSectionId} onSelectSection={(id) => { setSelectedSectionId(id); setViewLevel("SECTION"); }} viewLevel={viewLevel} className="h-[68vh] min-h-[460px] w-full" />
       </Suspense>
       {viewLevel !== "OVERVIEW" && <button type="button" onClick={() => { setViewLevel("OVERVIEW"); setSelectedSectionId(null); }} className="-mt-5 rounded-lg border border-white/15 px-4 py-2 text-sm text-teal-100 hover:bg-white/5">← Back to venue overview</button>}
 

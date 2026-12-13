@@ -358,7 +358,15 @@ export function createApiClient(options: ApiClientOptions) {
         if (options.useMocks) {
           const expiresAt = new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString();
           return {
-            holds: eventSeatIds.map((id) => getMockSeat(id)).filter(Boolean) as ApiSeat[],
+            holds: eventSeatIds
+              .map((id) => getMockSeat(id))
+              .filter((seat): seat is NonNullable<typeof seat> => Boolean(seat))
+              .map((seat) => ({
+                ...seat,
+                sectionId: "",
+                sectionName: "",
+                holdExpiresAt: expiresAt,
+              })),
             expiresAt,
           };
         }
