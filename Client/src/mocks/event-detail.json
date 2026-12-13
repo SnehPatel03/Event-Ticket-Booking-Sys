@@ -1,0 +1,31 @@
+{
+  "id": "event-1",
+  "eventCode": "EVT-VENUX-001",
+  "name": "VenuX Arena Show",
+  "venue": "VenuX Arena",
+  "category": "concert",
+  "dateTime": "2030-01-01T10:00:00Z",
+  "ticketPrice": 25,
+  "seatsAvailable": 10,
+  "seatingMode": "ASSIGNED",
+  "venueDetails": {
+    "id": "venue-1",
+    "name": "VenuX Arena",
+    "city": "Toronto",
+    "address": "1 Future Avenue",
+    "venueType": "STADIUM"
+  },
+  "layout": {
+    "modelUrl": "/models/venux-arena.glb"
+  },
+  "sections": [
+    {
+      "id": "section-1",
+      "name": "Floor",
+      "order": 1,
+      "cameraPosition": { "x": 0, "y": 8, "z": 12 },
+      "cameraTarget": { "x": 0, "y": 0, "z": 0 },
+      "priceFrom": 25
+    }
+  ]
+}
