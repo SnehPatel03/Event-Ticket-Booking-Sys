@@ -29,9 +29,10 @@ function protectedPage(content: React.ReactNode) {
 
 function PublicLandingPage() {
   const user = useAuthStore((state) => state.user);
+  const token = useAuthStore((state) => state.token);
   return (
     <LandingPage
-      isAdmin={user?.role === "ADMIN"}
+      isAdmin={Boolean(token && user?.role === "ADMIN")}
       maxTickets={MAX_TICKETS_PER_BOOKING}
     />
   );

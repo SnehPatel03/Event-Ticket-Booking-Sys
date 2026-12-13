@@ -113,19 +113,13 @@ export function LoginPage() {
           </Link>
         </p>
       </form>
-      <section aria-label="Recruiter demo accounts" className="mt-6 border-2 border-ink bg-primary/15 p-3 text-xs text-ink">
-        <h2 className="font-bold uppercase tracking-wide">Recruiter demo access</h2>
-        <dl className="mt-2 grid gap-2 sm:grid-cols-2">
-          <div>
-            <dt className="font-semibold">Admin</dt>
-            <dd className="font-mono">demo.admin@venux.test</dd>
-            <dd className="font-mono">VenuXAdminDemo!2030</dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Attendee</dt>
-            <dd className="font-mono">demo.user@venux.test</dd>
-            <dd className="font-mono">VenuXUserDemo!2030</dd>
-          </div>
+      <section aria-label="Recruiter demo account" className="mt-6 border-2 border-ink bg-primary/15 p-3 text-xs text-ink">
+        <h2 className="font-bold uppercase tracking-wide">Attendee demo access</h2>
+        <dl className="mt-2">
+          <dt className="font-semibold">Email</dt>
+          <dd className="font-mono">admin@venux.test</dd>
+          <dt className="mt-2 font-semibold">Password</dt>
+          <dd className="font-mono">admin@123</dd>
         </dl>
       </section>
       {toast && <Toast message={toast} onClose={() => setToast("")} />}

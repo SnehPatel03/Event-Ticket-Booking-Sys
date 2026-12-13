@@ -260,9 +260,7 @@ export function createApiClient(options: ApiClientOptions) {
       async login(input: { email: string; password: string }): Promise<AuthResult> {
         if (options.useMocks) {
           const normalizedEmail = input.email.trim().toLowerCase();
-          const isAdmin =
-            normalizedEmail === "demo.admin@venux.test" ||
-            normalizedEmail.startsWith("admin");
+          const isAdmin = normalizedEmail.startsWith("admin");
           return {
             token: "mock-jwt",
             user: {
@@ -304,6 +302,17 @@ export function createApiClient(options: ApiClientOptions) {
         totalSeats: number;
         sections?: SectionDraft[];
       }): Promise<EventSummary> {
+        const session = useAuthStore.getState();
+        if (!session.token || !session.user) {
+          throw new ApiError(401, {
+            error: { code: "UNAUTHENTICATED", message: "Sign in with an admin account to create events." },
+          });
+        }
+        if (session.user.role !== "ADMIN") {
+          throw new ApiError(403, {
+            error: { code: "FORBIDDEN", message: "Only admins can create events." },
+          });
+        }
         if (options.useMocks) return mockDb.adminCreateEvent(input);
         const drafts = input.sections?.length
           ? input.sections

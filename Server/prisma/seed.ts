@@ -3,10 +3,8 @@ import bcrypt from "bcryptjs";
 import { validateAdminEnv } from "../src/config/env.js";
 import { getDb } from "../src/db/client.js";
 
-const DEMO_ADMIN_EMAIL = process.env.DEMO_ADMIN_EMAIL ?? "demo.admin@venux.test";
-const DEMO_ADMIN_PASSWORD = process.env.DEMO_ADMIN_PASSWORD ?? "VenuXAdminDemo!2030";
-const DEMO_USER_EMAIL = process.env.DEMO_USER_EMAIL ?? "demo.user@venux.test";
-const DEMO_USER_PASSWORD = process.env.DEMO_USER_PASSWORD ?? "VenuXUserDemo!2030";
+const DEMO_USER_EMAIL = process.env.DEMO_USER_EMAIL ?? "admin@venux.test";
+const DEMO_USER_PASSWORD = process.env.DEMO_USER_PASSWORD ?? "admin@123";
 
 const STADIUM_NAME = "VenuX National Stadium";
 const LAYOUT_NAME = "VenuX Stadium Demo Layout";
@@ -42,14 +40,8 @@ function seatCoordinates(sectionOrder: number, tier: number, row: number, seat: 
 
 async function seedDemoAccountsAndStadium() {
   const db = getDb();
-  const adminPasswordHash = await bcrypt.hash(DEMO_ADMIN_PASSWORD, 12);
   const userPasswordHash = await bcrypt.hash(DEMO_USER_PASSWORD, 12);
 
-  await db.user.upsert({
-    where: { email: DEMO_ADMIN_EMAIL },
-    update: { passwordHash: adminPasswordHash, role: "admin" },
-    create: { email: DEMO_ADMIN_EMAIL, passwordHash: adminPasswordHash, role: "admin" },
-  });
   await db.user.upsert({
     where: { email: DEMO_USER_EMAIL },
     update: { passwordHash: userPasswordHash, role: "user" },
@@ -191,6 +183,12 @@ try {
     where: { email: env.ADMIN_EMAIL },
     update: { passwordHash: adminPasswordHash, role: "admin" },
     create: { email: env.ADMIN_EMAIL, passwordHash: adminPasswordHash, role: "admin" },
+  });
+  // Keep this seed's configured account as the only administrator, including
+  // when a database still contains the previous demo admin account.
+  await db.user.updateMany({
+    where: { role: "admin", email: { not: env.ADMIN_EMAIL } },
+    data: { role: "user" },
   });
 
   if (process.env.SEED_DEMO_DATA === "true") {

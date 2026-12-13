@@ -2,12 +2,11 @@
 
 ## Public landing page and recruiter demo
 
-The public landing page is at `/`. The event listing stays at `/events`; sign in or create an account to browse and book. Recruiter demo credentials are also shown below the login form:
+The public landing page is at `/`. The event listing stays at `/events`; sign in or create an account to browse and book. The admin account is configured with `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `Server/.env`.
 
 | Account | Email | Password | Access |
 | --- | --- | --- | --- |
-| Admin | `demo.admin@venux.test` | `VenuXAdminDemo!2030` | Events, bookings, and admin event management |
-| Attendee | `demo.user@venux.test` | `VenuXUserDemo!2030` | Browse events and try the booking flow |
+| Attendee | `admin@venux.test` | `admin@123` | Browse events and try the booking flow |
 
 The featured seeded event is **Neon Pulse World Tour** at **VenuX National Stadium**, with assigned seats across four stands. To seed it, set the database and admin settings in `Server/.env`, keep `SEED_DEMO_DATA=true`, then run:
 
@@ -16,7 +15,7 @@ npm run db:push --prefix Server
 npm run db:seed --prefix Server
 ```
 
-The demo accounts use public sample credentials for this showcase. Set `SEED_DEMO_DATA=false` for databases where these demo accounts and event should not be created.
+The attendee uses public sample credentials for this showcase. Set `SEED_DEMO_DATA=false` for databases where the demo attendee and event should not be created. Running the seed makes the configured `ADMIN_EMAIL` account the only administrator.
 
 Admins can create events at `/admin`. The section setup table lets them edit
 each section's name, exact capacity, seats per row, and price. The server saves
