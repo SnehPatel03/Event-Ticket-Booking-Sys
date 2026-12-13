@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router-dom";
+import type { RouteObject } from "react-router-dom";
 
 import { EventsPage } from "../features/events/EventsPage";
 import { EventDetailPage } from "../features/events/EventDetailPage";
@@ -9,6 +10,7 @@ import { ConfirmedPage } from "../features/tickets/ConfirmedPage";
 import { MyBookingsPage } from "../features/tickets/MyBookingsPage";
 import { VenueDevPage } from "../features/dev/VenueDevPage";
 import { AdminPage } from "../features/admin/AdminPage";
+import { UIShowcasePage } from "../features/dev/UIShowcasePage";
 
 import { AdminRoute } from "./AdminRoute";
 import { AppLayout } from "./AppLayout";
@@ -22,7 +24,7 @@ function protectedPage(content: React.ReactNode) {
   );
 }
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     path: "/login",
     element: <LoginPage />,
@@ -69,4 +71,10 @@ export const router = createBrowserRouter([
     path: "*",
     element: protectedPage(<EventsPage />),
   },
-]);
+];
+
+if (import.meta.env.DEV) {
+  routes.unshift({ path: "/dev/ui", element: <UIShowcasePage /> });
+}
+
+export const router = createBrowserRouter(routes);
