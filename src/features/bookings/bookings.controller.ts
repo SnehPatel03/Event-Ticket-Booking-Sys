@@ -3,22 +3,34 @@ import type { RequestHandler } from "express";
 import type { AuthenticatedRequest } from "../../shared/middleware/authenticate.js";
 import { getPathParam } from "../../shared/http.js";
 
-interface BookingsControllerService {
+interface BookTicketsControllerService {
   bookTickets(
     userId: string,
     eventId: string,
     tickets?: number,
     eventSeatIds?: string[],
   ): Promise<unknown>;
+}
+
+interface MyBookingsControllerService {
   getMyBookings(userId: string): Promise<unknown>;
+}
+
+interface CancelBookingControllerService {
   cancelBooking(userId: string, bookingId: string): Promise<unknown>;
+}
+
+interface BookingDetailControllerService {
   getBooking(userId: string, bookingId: string): Promise<unknown>;
+}
+
+interface AdminBookingsControllerService {
   getAllBookings(): Promise<unknown>;
   getEventBookings(eventId: string): Promise<unknown>;
 }
 
 export function getBookingController(
-  service: BookingsControllerService,
+  service: BookingDetailControllerService,
 ): RequestHandler {
   return async (request, response) => {
     const user = (request as AuthenticatedRequest).user;
@@ -31,7 +43,7 @@ export function getBookingController(
 }
 
 export function getAllBookingsController(
-  service: BookingsControllerService,
+  service: AdminBookingsControllerService,
 ): RequestHandler {
   return async (_request, response) => {
     const bookings = await service.getAllBookings();
@@ -40,7 +52,7 @@ export function getAllBookingsController(
 }
 
 export function getEventBookingsController(
-  service: BookingsControllerService,
+  service: AdminBookingsControllerService,
 ): RequestHandler {
   return async (request, response) => {
     const bookings = await service.getEventBookings(
@@ -51,7 +63,7 @@ export function getEventBookingsController(
 }
 
 export function bookTicketsController(
-  service: BookingsControllerService,
+  service: BookTicketsControllerService,
 ): RequestHandler {
   return async (request, response) => {
     const user = (request as AuthenticatedRequest).user;
@@ -84,7 +96,7 @@ function serializeBooking(booking: unknown): unknown {
 }
 
 export function getMyBookingsController(
-  service: BookingsControllerService,
+  service: MyBookingsControllerService,
 ): RequestHandler {
   return async (request, response) => {
     const user = (request as AuthenticatedRequest).user;
@@ -94,7 +106,7 @@ export function getMyBookingsController(
 }
 
 export function cancelBookingController(
-  service: BookingsControllerService,
+  service: CancelBookingControllerService,
 ): RequestHandler {
   return async (request, response) => {
     const user = (request as AuthenticatedRequest).user;

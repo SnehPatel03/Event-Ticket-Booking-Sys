@@ -1,6 +1,5 @@
 import { Router, type RequestHandler } from "express";
 
-import { systemClock } from "../../shared/clock.js";
 import {
   authenticate,
   requireRole,
@@ -16,19 +15,10 @@ import {
   findEventBookings,
 } from "../bookings/bookings.repository.js";
 import { eventIdParamSchema } from "../bookings/bookings.schemas.js";
-import { createBookingsService } from "../bookings/bookings.service.js";
-
-const bookingService = createBookingsService(systemClock(), {
-  findEventForBooking: async () => null,
-  bookTickets: async () => undefined,
-  bookAssignedTickets: async () => undefined,
-  findBookingsByUser: async () => [],
-  findBookingById: async () => null,
-  findAllBookings,
-  findEventBookings,
-  findBookingForCancellation: async () => null,
-  cancelBooking: async () => undefined,
-});
+const bookingService = {
+  getAllBookings: findAllBookings,
+  getEventBookings: findEventBookings,
+};
 
 const handleAllBookings: RequestHandler =
   getAllBookingsController(bookingService);
