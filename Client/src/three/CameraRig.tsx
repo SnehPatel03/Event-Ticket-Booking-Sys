@@ -8,6 +8,7 @@ import { gsap, usePrefersReducedMotion } from "../lib/gsap";
 import type { EventSection, VenueType } from "../features/events/types";
 import type { Seat } from "../features/booking/types";
 import { useBookingViewStore } from "../store/useBookingViewStore";
+import { layoutVenue, sectionCameraPlacement } from "../lib/venueGeometry";
 import { getControlsLimits, getOverviewCamera } from "./venueSceneRegistry";
 
 export interface CameraRigProps {
@@ -65,6 +66,45 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true,
       return { position: eye, target: new THREE.Vector3(look.x, look.y, look.z) };
     }
     if (level === "SECTION" && section) {
+      // In the stadium, frame the section from the field side so the camera
+      // looks at the seating face instead of approaching the back wall. The
+      // layout is the same deterministic layout used to draw the section.
+      if (venueType === "STADIUM") {
+        const geometry = layoutVenue(venueType, sections).sections.get(section.id);
+        if (geometry) {
+          const radialX = Math.sin(geometry.centerAngle);
+          const radialZ = Math.cos(geometry.centerAngle);
+          const targetRadius = geometry.radiusX + geometry.rows * geometry.rowDepth * 0.5;
+          const target = new THREE.Vector3(
+            radialX * targetRadius,
+            geometry.baseY + geometry.rows * geometry.rowRise * 0.55,
+            radialZ * targetRadius,
+          );
+          const cameraRadius = Math.max(
+            1,
+            geometry.radiusX - geometry.rows * geometry.rowDepth * 0.5 - 7,
+          );
+          const position = new THREE.Vector3(
+            radialX * cameraRadius,
+            target.y + 8,
+            radialZ * cameraRadius,
+          );
+          return { position, target };
+        }
+      }
+      // Auditorium camera coordinates may come from older mock records. Use
+      // the current row layout so every section is viewed from inside the
+      // hall, behind its seats, looking forward toward the stage.
+      if (venueType === "AUDITORIUM") {
+        const geometry = layoutVenue(venueType, sections).sections.get(section.id);
+        if (geometry) {
+          const placement = sectionCameraPlacement(geometry);
+          return {
+            position: new THREE.Vector3(placement.position.x, placement.position.y, placement.position.z),
+            target: new THREE.Vector3(placement.target.x, placement.target.y, placement.target.z),
+          };
+        }
+      }
       return {
         position: new THREE.Vector3(
           section.cameraPosition.x,
@@ -86,7 +126,7 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true,
       position,
       target,
     };
-  }, [level, section, focusedSeat, venueType, overviewScale]);
+  }, [level, section, focusedSeat, venueType, overviewScale, sections]);
 
   // Seat-view look-around limits around the initial bearing.
   const seatLimits = useMemo(() => {
@@ -188,8 +228,8 @@ export function CameraRig({ sections, venueType, focusedSeat, allowInput = true,
       maxPolarAngle={isSeatView ? seatLimits!.maxPolarAngle : level === "OVERVIEW" ? overviewLimits.maxPolarAngle : sectionLimits.maxPolarAngle}
       minDistance={isSeatView ? seatLimits!.minDistance : level === "OVERVIEW" ? overviewLimits.minDistance : sectionLimits.minDistance}
       maxDistance={isSeatView ? seatLimits!.maxDistance : level === "OVERVIEW" ? overviewLimits.maxDistance : sectionLimits.maxDistance}
-      minAzimuthAngle={isSeatView ? seatLimits!.minAzimuthAngle : -Infinity}
-      maxAzimuthAngle={isSeatView ? seatLimits!.maxAzimuthAngle : Infinity}
+      minAzimuthAngle={isSeatView ? seatLimits!.minAzimuthAngle : level === "OVERVIEW" ? overviewLimits.minAzimuthAngle ?? -Infinity : sectionLimits.minAzimuthAngle ?? -Infinity}
+      maxAzimuthAngle={isSeatView ? seatLimits!.maxAzimuthAngle : level === "OVERVIEW" ? overviewLimits.maxAzimuthAngle ?? Infinity : sectionLimits.maxAzimuthAngle ?? Infinity}
       enableZoom={!isSeatView}
       onStart={() => {
         // Any manual interaction stops the idle auto-rotation.

@@ -117,7 +117,7 @@ export function VenueCanvas({
   const venueType = event.venueDetails.venueType;
   const Scene = getSceneForVenueType(venueType);
   const overview = getOverviewCamera(venueType);
-  const overviewScale = mode === "backdrop" ? 1.3 : 1;
+  const overviewScale = mode === "backdrop" && venueType !== "AUDITORIUM" ? 1.3 : 1;
   const cameraTarget = new THREE.Vector3(overview.target.x, overview.target.y, overview.target.z);
   const cameraPosition = new THREE.Vector3(overview.position.x, overview.position.y, overview.position.z)
     .sub(cameraTarget)
@@ -168,7 +168,7 @@ export function VenueCanvas({
           frameloop={frameloop}
           gl={{ antialias: true, powerPreference: "high-performance" }}
           camera={{
-            fov: 50,
+            fov: venueType === "AUDITORIUM" ? 43 : 50,
             near: 0.1,
             far: 600,
             position: [cameraPosition.x, cameraPosition.y, cameraPosition.z],

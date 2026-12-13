@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { EventSection } from "../features/events/types";
 import { AuditoriumScene } from "../three/scenes/AuditoriumScene";
 import { useVenueLayout } from "../three/hooks/useSectionLayout";
-import { layoutSectionSeats } from "./venueGeometry";
+import { layoutSectionSeats, overviewCamera, sectionCameraPlacement } from "./venueGeometry";
 
 vi.mock("@react-three/drei", () => ({
   Html: ({ children }: { children: React.ReactNode }) => children,
@@ -90,6 +90,28 @@ describe("auditorium section layout", () => {
       offset += row.seatsPerRow;
     });
     expect(offset).toBe(seats.length);
+  });
+
+  it("frames section views from inside behind the rows, facing the stage", () => {
+    const section = renderHook(() =>
+      useVenueLayout(makeSections(3), "AUDITORIUM"),
+    ).result.current.sections.get("aud-section-1")!;
+    const lastRow = section.auditoriumRows!.at(-1)!;
+    const camera = sectionCameraPlacement(section);
+
+    expect(camera.position.z).toBeGreaterThan(lastRow.centerZ);
+    expect(camera.position.z).toBeLessThan(28);
+    expect(camera.target.z).toBeLessThan(camera.position.z);
+    expect(camera.target.x).toBe(0);
+    expect(camera.target.z).toBe(-20.5);
+  });
+
+  it("keeps the overview camera inside the hall", () => {
+    const camera = overviewCamera("AUDITORIUM");
+
+    expect(camera.position.z).toBeLessThan(28);
+    expect(camera.position.y).toBeLessThan(16);
+    expect(camera.position.z).toBeGreaterThan(camera.target.z);
   });
 });
 

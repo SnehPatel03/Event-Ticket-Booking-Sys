@@ -20,6 +20,8 @@ export interface ControlsLimits {
   maxPolarAngle: number;
   minDistance: number;
   maxDistance: number;
+  minAzimuthAngle?: number;
+  maxAzimuthAngle?: number;
 }
 
 const SCENES: Record<VenueType, ComponentType<VenueSceneProps>> = {
@@ -30,7 +32,14 @@ const SCENES: Record<VenueType, ComponentType<VenueSceneProps>> = {
 
 const OVERVIEW_LIMITS: Record<VenueType, ControlsLimits> = {
   STADIUM: { minPolarAngle: 0.45, maxPolarAngle: 1.35, minDistance: 30, maxDistance: 95 },
-  AUDITORIUM: { minPolarAngle: 0.5, maxPolarAngle: 1.4, minDistance: 14, maxDistance: 42 },
+  AUDITORIUM: {
+    minPolarAngle: 1.02,
+    maxPolarAngle: 1.43,
+    minDistance: 24,
+    maxDistance: 36,
+    minAzimuthAngle: -0.3,
+    maxAzimuthAngle: 0.3,
+  },
   THEATRE: { minPolarAngle: 0.5, maxPolarAngle: 1.4, minDistance: 12, maxDistance: 38 },
 };
 
@@ -41,12 +50,22 @@ const SECTION_LIMITS: ControlsLimits = {
   maxDistance: 45,
 };
 
+const AUDITORIUM_SECTION_LIMITS: ControlsLimits = {
+  minPolarAngle: 0.82,
+  maxPolarAngle: 1.46,
+  minDistance: 20,
+  maxDistance: 38,
+  minAzimuthAngle: -0.78,
+  maxAzimuthAngle: 0.78,
+};
+
 /** The stadium is the fallback scene for unknown venue types. */
 export function getSceneForVenueType(venueType: VenueType): ComponentType<VenueSceneProps> {
   return SCENES[venueType] ?? StadiumScene;
 }
 
 export function getControlsLimits(venueType: VenueType, level: "OVERVIEW" | "SECTION"): ControlsLimits {
+  if (venueType === "AUDITORIUM" && level === "SECTION") return AUDITORIUM_SECTION_LIMITS;
   return level === "OVERVIEW" ? OVERVIEW_LIMITS[venueType] ?? OVERVIEW_LIMITS.STADIUM : SECTION_LIMITS;
 }
 

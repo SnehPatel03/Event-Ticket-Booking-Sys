@@ -402,7 +402,7 @@ export function overviewCamera(venueType: VenueType): {
 } {
   switch (venueType) {
     case "AUDITORIUM":
-      return { position: { x: 0, y: 21, z: 46 }, target: { x: 0, y: 4.2, z: -7 } };
+      return { position: { x: 0, y: 13, z: 24 }, target: { x: 0, y: 4, z: -10 } };
     case "THEATRE":
       return { position: { x: 2, y: 9, z: 18 }, target: { x: 0, y: 2, z: -3 } };
     case "STADIUM":
