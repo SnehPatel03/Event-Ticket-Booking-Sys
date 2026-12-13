@@ -4,15 +4,16 @@
   "name": "VenuX Arena Show",
   "venue": "VenuX Arena",
   "category": "concert",
-  "dateTime": "2030-01-01T10:00:00Z",
-  "ticketPrice": 25,
-  "seatsAvailable": 10,
+  "dateTime": "2030-07-18T14:00:00Z",
+  "ticketPrice": 2200,
+  "seatsAvailable": 1210,
   "seatingMode": "ASSIGNED",
+  "imageUrl": "",
   "venueDetails": {
     "id": "venue-1",
     "name": "VenuX Arena",
-    "city": "Toronto",
-    "address": "1 Future Avenue",
+    "city": "Mumbai",
+    "address": "1 Future Avenue, Bandra Kurla Complex",
     "venueType": "STADIUM"
   },
   "layout": {
@@ -20,12 +21,36 @@
   },
   "sections": [
     {
-      "id": "section-1",
-      "name": "Floor",
+      "id": "event-1-sec-1",
+      "name": "Section 101",
       "order": 1,
-      "cameraPosition": { "x": 0, "y": 8, "z": 12 },
-      "cameraTarget": { "x": 0, "y": 0, "z": 0 },
-      "priceFrom": 25
+      "cameraPosition": {
+        "x": -8.6,
+        "y": 5.4,
+        "z": 24.4
+      },
+      "cameraTarget": {
+        "x": -3.5,
+        "y": 2.5,
+        "z": 7.6
+      },
+      "priceFrom": 2200
+    },
+    {
+      "id": "event-1-sec-2",
+      "name": "Section 102",
+      "order": 2,
+      "cameraPosition": {
+        "x": -16.8,
+        "y": 5.4,
+        "z": 18.9
+      },
+      "cameraTarget": {
+        "x": -6.9,
+        "y": 2.5,
+        "z": 5.9
+      },
+      "priceFrom": 2600
     }
   ]
 }

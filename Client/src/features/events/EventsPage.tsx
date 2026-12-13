@@ -12,6 +12,7 @@ import { Pagination } from "./Pagination";
 export function EventsPage() {
   const [params, setParams] = useSearchParams();
   const page = Number(params.get("page") ?? "1");
+  const adminsOnlyNotice = params.get("notice") === "admins-only";
   const query = useQuery({
     queryKey: ["events", Object.fromEntries(params)],
     queryFn: () =>
@@ -39,11 +40,16 @@ export function EventsPage() {
 
   return (
     <main className="mx-auto max-w-7xl space-y-8 px-4 py-10">
+      {adminsOnlyNotice && (
+        <p role="status" className="border-[3px] border-ink bg-primary px-4 py-3 font-bold text-ink shadow-brutal">
+          Admins only. You&apos;ve been returned to the events page.
+        </p>
+      )}
       <section className="space-y-4">
-        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-teal-300">
+        <p className="text-sm font-semibold uppercase tracking-[0.3em] text-ink/80">
           VenuX
         </p>
-        <h1 className="max-w-3xl text-4xl font-black tracking-tight text-white md:text-6xl">
+        <h1 className="max-w-3xl text-4xl font-black tracking-tight text-ink md:text-6xl">
           Find your next live experience.
         </h1>
       </section>

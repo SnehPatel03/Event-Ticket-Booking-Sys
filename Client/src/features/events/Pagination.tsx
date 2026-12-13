@@ -18,18 +18,18 @@ export function Pagination({
         type="button"
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
-        className="rounded-lg border border-white/10 px-4 py-2 text-white disabled:opacity-40"
+        className="rounded-brutal border-[3px] border-ink bg-surface px-4 py-2 font-bold text-ink shadow-brutal active:translate-x-1 active:translate-y-1 active:shadow-none disabled:opacity-40"
       >
         Previous
       </button>
-      <span className="text-sm text-slate-300">
+      <span className="text-sm text-ink/75">
         Page {page} of {totalPages}
       </span>
       <button
         type="button"
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
-        className="rounded-lg border border-white/10 px-4 py-2 text-white disabled:opacity-40"
+        className="rounded-brutal border-[3px] border-ink bg-surface px-4 py-2 font-bold text-ink shadow-brutal active:translate-x-1 active:translate-y-1 active:shadow-none disabled:opacity-40"
       >
         Next
       </button>

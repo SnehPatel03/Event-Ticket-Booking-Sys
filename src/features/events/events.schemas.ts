@@ -89,6 +89,7 @@ export const updateEventSchema = z
     venueId: baseEventFields.venueId,
     layoutId: baseEventFields.layoutId,
     seatingMode: baseEventFields.seatingMode,
+    published: z.boolean().optional(),
   })
   .refine((event) => Object.keys(event).length > 0, {
     message: "At least one field is required",
@@ -109,6 +110,7 @@ export const updateEventSchema = z
     venueId: event.venueId,
     layoutId: event.layoutId,
     seatingMode: event.seatingMode,
+    published: event.published,
   }));
 
 export const searchEventsSchema = z.object({

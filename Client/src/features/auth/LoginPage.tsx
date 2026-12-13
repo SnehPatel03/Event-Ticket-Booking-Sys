@@ -1,10 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { z } from "zod";
 
 import { apiClient } from "../../api/client";
+import { Button } from "../../components/ui/VxButton";
+import { Input } from "../../components/ui/VxInput";
+import { Label } from "../../components/ui/VxLabel";
 import { Toast } from "../../components/ui/Toast";
 import { useAuthStore } from "../../store/auth";
 
@@ -19,6 +22,7 @@ type LoginInput = z.infer<typeof loginSchema>;
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const setSession = useAuthStore((state) => state.setSession);
   const [toast, setToast] = useState("");
   const [submitError, setSubmitError] = useState("");
@@ -36,7 +40,13 @@ export function LoginPage() {
       const result = await apiClient.auth.login(input);
       setSession(result);
       setToast("Welcome back!");
-      window.setTimeout(() => navigate("/events"), 300);
+      const from = location.state?.from;
+      const pathname = from?.pathname;
+      const destination =
+        typeof pathname === "string" && pathname.startsWith("/") && !pathname.startsWith("//")
+          ? `${pathname}${from.search ?? ""}${from.hash ?? ""}`
+          : "/events";
+      window.setTimeout(() => navigate(destination, { replace: true }), 300);
     } catch (error) {
       setSubmitError(
         error instanceof Error ? error.message : "Unable to sign in. Try again.",
@@ -45,52 +55,57 @@ export function LoginPage() {
   }
 
   return (
-    <AuthLayout>
-      <form className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
+    <AuthLayout
+      title="Welcome back"
+      description="Sign in to pick your next seat."
+    >
+      <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
         {submitError && (
-          <p role="alert" className="rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-200">
+          <p role="alert" className="border-2 border-danger bg-danger/10 px-3 py-2 text-sm font-medium text-ink">
             {submitError}
           </p>
         )}
-        <label className="block text-sm text-slate-300">
-          Email
-          <input
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="login-email">Email</Label>
+          <Input
+            id="login-email"
             type="email"
-            className="mt-2 w-full rounded-lg border border-white/10 bg-navy-950 px-3 py-3 text-white"
+            autoComplete="email"
+            aria-invalid={Boolean(errors.email)}
+            aria-describedby={errors.email ? "login-email-error" : undefined}
             {...register("email")}
           />
           {errors.email && (
-            <span className="mt-1 block text-sm text-red-300">
+            <span id="login-email-error" className="text-sm font-medium text-danger">
               {errors.email.message}
             </span>
           )}
-        </label>
+        </div>
 
-        <label className="block text-sm text-slate-300">
-          Password
-          <input
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="login-password">Password</Label>
+          <Input
+            id="login-password"
             type="password"
-            className="mt-2 w-full rounded-lg border border-white/10 bg-navy-950 px-3 py-3 text-white"
+            autoComplete="current-password"
+            aria-invalid={Boolean(errors.password)}
+            aria-describedby={errors.password ? "login-password-error" : undefined}
             {...register("password")}
           />
           {errors.password && (
-            <span className="mt-1 block text-sm text-red-300">
+            <span id="login-password-error" className="text-sm font-medium text-danger">
               {errors.password.message}
             </span>
           )}
-        </label>
+        </div>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="w-full rounded-lg bg-amber-400 px-4 py-3 font-bold text-navy-950 disabled:opacity-60"
-        >
+        <Button type="submit" className="w-full" disabled={isSubmitting}>
           {isSubmitting ? "Signing in..." : "Sign in"}
-        </button>
+        </Button>
 
-        <p className="text-center text-sm text-slate-400">
+        <p className="text-center text-sm leading-relaxed text-ink/70">
           New to VenuX?{" "}
-          <Link className="text-teal-300" to="/register">
+          <Link className="font-bold text-ink underline decoration-2 underline-offset-4" to="/register">
             Create an account
           </Link>
         </p>

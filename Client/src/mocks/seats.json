@@ -1,13 +1,42 @@
 [
   {
-    "eventSeatId": "seat-1",
+    "eventSeatId": "event-1-sec-1-r0",
     "rowLabel": "A",
     "seatNumber": "1",
-    "posX": -1,
-    "posY": 0,
-    "posZ": 0,
-    "rotation": 0,
+    "posX": -6.883,
+    "posY": 1.4,
+    "posZ": 16.353,
+    "rotation": 3.439,
     "status": "AVAILABLE",
-    "price": 25
+    "price": 2500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.15,
+      "lookAt": {
+        "x": 0,
+        "y": 1.5,
+        "z": 0
+      }
+    }
+  },
+  {
+    "eventSeatId": "event-1-sec-1-r1",
+    "rowLabel": "A",
+    "seatNumber": "2",
+    "posX": -6.838,
+    "posY": 1.4,
+    "posZ": 16.283,
+    "rotation": 3.444,
+    "status": "HELD",
+    "price": 2500,
+    "heldByMe": false,
+    "viewMetadata": {
+      "eyeHeight": 1.15,
+      "lookAt": {
+        "x": 0,
+        "y": 1.5,
+        "z": 0
+      }
+    }
   }
 ]

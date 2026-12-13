@@ -28,11 +28,11 @@ export function EventFilters() {
   }
 
   return (
-    <section className="grid gap-4 rounded-2xl border border-white/10 bg-navy-900/70 p-4 md:grid-cols-4">
-      <label className="flex flex-col gap-2 text-sm text-slate-300">
+    <section className="grid gap-4 rounded-brutal border-[3px] border-ink bg-surface p-4 shadow-brutal md:grid-cols-4">
+      <label className="flex flex-col gap-2 text-sm text-ink/75">
         Search
         <input
-          className="rounded-lg border border-white/10 bg-navy-950 px-3 py-2 text-white"
+          className="rounded-brutal border border-ink/25 bg-paper px-3 py-2 text-ink"
           value={name}
           onChange={(event) => setName(event.target.value)}
           onBlur={() => updateParam("name", name)}
@@ -40,10 +40,10 @@ export function EventFilters() {
         />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm text-slate-300">
+      <label className="flex flex-col gap-2 text-sm text-ink/75">
         Venue
         <select
-          className="rounded-lg border border-white/10 bg-navy-950 px-3 py-2 text-white"
+          className="rounded-brutal border border-ink/25 bg-paper px-3 py-2 text-ink"
           value={params.get("venue") ?? ""}
           onChange={(event) => updateParam("venue", event.target.value)}
         >
@@ -52,11 +52,11 @@ export function EventFilters() {
         </select>
       </label>
 
-      <label className="flex flex-col gap-2 text-sm text-slate-300">
+      <label className="flex flex-col gap-2 text-sm text-ink/75">
         Date from
         <input
           type="date"
-          className="rounded-lg border border-white/10 bg-navy-950 px-3 py-2 text-white"
+          className="rounded-brutal border border-ink/25 bg-paper px-3 py-2 text-ink"
           value={params.get("dateFrom") ?? ""}
           onChange={(event) =>
             updateParam("dateFrom", event.target.value)
@@ -64,11 +64,11 @@ export function EventFilters() {
         />
       </label>
 
-      <label className="flex flex-col gap-2 text-sm text-slate-300">
+      <label className="flex flex-col gap-2 text-sm text-ink/75">
         Date to
         <input
           type="date"
-          className="rounded-lg border border-white/10 bg-navy-950 px-3 py-2 text-white"
+          className="rounded-brutal border border-ink/25 bg-paper px-3 py-2 text-ink"
           value={params.get("dateTo") ?? ""}
           onChange={(event) => updateParam("dateTo", event.target.value)}
         />
@@ -81,8 +81,8 @@ export function EventFilters() {
             type="button"
             className={`rounded-full px-4 py-2 text-sm capitalize ${
               params.get("category") === category
-                ? "bg-teal-400 text-navy-950"
-                : "border border-white/10 text-slate-300"
+                ? "bg-primary text-ink"
+                : "border border-ink/25 text-ink/75"
             }`}
             onClick={() =>
               updateParam(

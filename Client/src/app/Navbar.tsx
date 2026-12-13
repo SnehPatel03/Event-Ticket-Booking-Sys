@@ -1,8 +1,16 @@
 import { useState } from "react";
 
-import { Link, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 
+import { Button } from "../components/ui/VxButton";
 import { useAuthStore } from "../store/auth";
+
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-brutal border-2 px-3 py-2 text-sm font-bold transition-colors ${
+    isActive
+      ? "border-ink bg-primary text-ink"
+      : "border-transparent text-ink/70 hover:border-ink hover:bg-surface hover:text-ink"
+  }`;
 
 export function Navbar() {
   const [open, setOpen] = useState(false);
@@ -17,58 +25,70 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-950/90 backdrop-blur">
-      <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
-        <Link to="/events" className="text-xl font-black text-white">
-          Venu<span className="text-teal-300">X</span>
+    <header className="sticky top-0 z-40 border-b-[3px] border-ink bg-paper">
+      <nav
+        aria-label="Main navigation"
+        className="relative mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 md:px-6"
+      >
+        <Link
+          to="/events"
+          aria-label="VenuX home"
+          className="shrink-0 text-2xl font-black tracking-tight text-ink"
+        >
+          Venu<span className="bg-primary px-1">X</span>
         </Link>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
+          className="md:hidden"
           aria-label="Toggle navigation"
-          className="rounded-lg border border-white/10 px-3 py-2 text-white md:hidden"
+          aria-expanded={open}
+          aria-controls="primary-navigation"
           onClick={() => setOpen((value) => !value)}
         >
-          Menu
-        </button>
+          {open ? "Close" : "Menu"}
+        </Button>
 
         <div
-          className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-full flex-col gap-4 border-b border-white/10 bg-navy-950 p-4 md:static md:flex md:flex-row md:border-0 md:bg-transparent md:p-0`}
+          id="primary-navigation"
+          className={`${open ? "flex" : "hidden"} absolute left-0 right-0 top-full flex-col gap-2 border-b-[3px] border-ink bg-paper p-4 md:static md:flex md:flex-row md:items-center md:gap-2 md:border-0 md:bg-transparent md:p-0`}
         >
-          <Link to="/events" className="text-slate-300 hover:text-white">
+          <NavLink to="/events" className={navLinkClass} onClick={() => setOpen(false)}>
             Events
-          </Link>
-          <Link to="/bookings" className="text-slate-300 hover:text-white">
+          </NavLink>
+          <NavLink to="/bookings" className={navLinkClass} onClick={() => setOpen(false)}>
             My Bookings
-          </Link>
+          </NavLink>
           {user?.role === "ADMIN" && (
-            <Link to="/admin" className="text-slate-300 hover:text-white">
+            <NavLink to="/admin" className={navLinkClass} onClick={() => setOpen(false)}>
               Admin
-            </Link>
+            </NavLink>
           )}
           {user && (
-            <div className="relative">
-              <button
-                type="button"
+            <div className="relative md:ml-2">
+              <Button
+                variant="secondary"
+                size="sm"
                 aria-label="Account menu"
                 aria-expanded={accountOpen}
+                aria-controls="account-menu"
                 onClick={() => setAccountOpen((value) => !value)}
-                className="rounded-lg border border-white/10 px-3 py-2 text-sm text-white"
               >
                 Account
-              </button>
+              </Button>
               {accountOpen && (
-                <div className="absolute right-0 top-full mt-2 min-w-48 rounded-xl border border-white/10 bg-navy-900 p-3 shadow-xl">
-                  <p className="truncate px-2 py-1 text-sm text-slate-300">
+                <div
+                  id="account-menu"
+                  aria-label="Account actions"
+                  className="absolute right-0 top-full mt-3 flex min-w-56 flex-col gap-2 border-[3px] border-ink bg-surface p-3 text-ink shadow-brutal-card"
+                >
+                  <p className="max-w-64 truncate px-1 py-1 text-sm font-medium">
                     {user.email}
                   </p>
-                  <button
-                    type="button"
-                    onClick={logout}
-                    className="mt-2 w-full rounded-lg px-2 py-2 text-left text-sm text-white hover:bg-white/10"
-                  >
+                  <Button variant="outline" size="sm" onClick={logout}>
                     Logout
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>

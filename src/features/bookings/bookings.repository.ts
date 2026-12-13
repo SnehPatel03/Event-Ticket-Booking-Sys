@@ -231,18 +231,21 @@ export async function findBookingsByUser(userId: string) {
     where: { userId },
     include: {
       event: {
-        select: {
-          id: true,
-          code: true,
-          title: true,
-          venue: true,
-          dateTime: true,
-          price: true,
+        include: {
+          venueDetails: true,
         },
       },
       bookingSeats: {
-        select: {
-          eventSeatId: true,
+        include: {
+          eventSeat: {
+            include: {
+              seat: {
+                include: {
+                  section: true,
+                },
+              },
+            },
+          },
         },
       },
     },

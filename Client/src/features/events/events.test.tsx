@@ -65,9 +65,13 @@ const event = {
   ticketPrice: 25,
   seatsAvailable: 10,
   seatingMode: "ASSIGNED" as const,
+  imageUrl: "",
   venueDetails: {
     id: "venue-1",
     name: "VenuX Arena",
+    city: "Mumbai",
+    address: "1 Future Avenue",
+    venueType: "STADIUM" as const,
   },
   layout: {
     modelUrl: "/models/arena.glb",
@@ -160,7 +164,7 @@ describe("events page", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText("1 seat left")).toHaveClass("text-amber-300");
+    expect(screen.getByText("1 seat left")).toHaveClass("text-ink/80");
     expect(screen.getAllByRole("meter").at(-1)).toHaveAttribute(
       "aria-valuenow",
       "1",

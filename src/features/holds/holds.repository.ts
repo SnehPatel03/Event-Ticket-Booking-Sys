@@ -10,7 +10,7 @@ export async function holdEventSeats(
   expiresAt: Date,
 ) {
   const createdHolds = await getDb().$transaction(
-    async (transaction): Promise<unknown> => {
+    async (transaction) => {
     const event = await transaction.event.findUnique({
       where: { id: eventId },
       select: {
@@ -75,16 +75,16 @@ export async function holdEventSeats(
         seat: true,
       },
     });
-    emitRealtime(eventId, "seat:held", {
-      eventSeatIds,
-      userId,
-      expiresAt,
-    });
-    emitRealtime(eventId, "event:availability-updated", {
-      eventId,
-    });
-    return createdHolds;
   });
+  emitRealtime(eventId, "seat:held", {
+    eventSeatIds,
+    userId,
+    expiresAt,
+  });
+  emitRealtime(eventId, "event:availability-updated", {
+    eventId,
+  });
+  return createdHolds;
 }
 
 export async function findMyHolds(
