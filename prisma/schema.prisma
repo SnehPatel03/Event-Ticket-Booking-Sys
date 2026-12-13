@@ -44,6 +44,8 @@ model Event {
   dateTime       DateTime  @map("date_time") @db.Timestamptz(6)
   price          Decimal   @db.Decimal(10, 2)
   seatsAvailable Int       @map("seats_available") @db.Integer
+  published      Boolean   @default(true)
+  archived       Boolean   @default(false)
   createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   bookings       Booking[]

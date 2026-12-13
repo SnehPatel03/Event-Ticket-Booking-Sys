@@ -63,7 +63,7 @@ export async function bookTicketsRepository(
     }
     if (event.seatsAvailable < tickets) {
       throw createAppError(
-        409,
+        422,
         "Not enough seats available",
         "NOT_ENOUGH_SEATS",
       );
@@ -79,9 +79,9 @@ export async function bookTicketsRepository(
     });
     if (updated.count !== 1) {
       throw createAppError(
-        409,
+        422,
         "Seats changed; please retry",
-        "SEATS_CHANGED",
+        "NOT_ENOUGH_SEATS",
       );
     }
 

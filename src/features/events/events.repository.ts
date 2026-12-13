@@ -4,23 +4,24 @@ import { getDb } from "../../db/client.js";
 import { createAppError } from "../../shared/errors/app-error.js";
 
 export interface EventInput {
-  code: string;
-  title: string;
+  eventCode: string;
+  name: string;
   description?: string;
   venue: string;
   category: string;
   dateTime: Date;
-  price: number;
+  ticketPrice: number;
   seatsAvailable: number;
 }
 
 export interface EventUpdate {
-  title?: string;
+  eventCode?: string;
+  name?: string;
   description?: string;
   venue?: string;
   category?: string;
   dateTime?: Date;
-  price?: number;
+  ticketPrice?: number;
   seatsAvailable?: number;
 }
 
@@ -28,19 +29,45 @@ export interface EventSearch {
   name?: string;
   venue?: string;
   category?: string;
-  from?: string;
-  to?: string;
+  dateFrom?: string;
+  dateTo?: string;
   minPrice?: number;
   maxPrice?: number;
 }
 
 export async function createEvent(input: EventInput) {
-  return getDb().event.create({ data: input });
+  try {
+    return await getDb().event.create({
+      data: {
+        code: input.eventCode,
+        title: input.name,
+        description: input.description,
+        venue: input.venue,
+        category: input.category,
+        dateTime: input.dateTime,
+        price: input.ticketPrice,
+        seatsAvailable: input.seatsAvailable,
+      },
+    });
+  } catch (error) {
+    if (isPrismaRequestError(error) && error.code === "P2002") {
+      throw createAppError(
+        409,
+        "Event code already exists",
+        "EVENT_CODE_CONFLICT",
+      );
+    }
+    throw error;
+  }
 }
 
 export async function findUpcomingEvents(now: Date) {
   return getDb().event.findMany({
-    where: { dateTime: { gte: now } },
+    where: {
+      dateTime: { gte: now },
+      published: true,
+      archived: false,
+    },
     orderBy: { dateTime: "asc" },
   });
 }
@@ -48,9 +75,11 @@ export async function findUpcomingEvents(now: Date) {
 export async function searchEvents(filters: EventSearch, now: Date) {
   const where: Prisma.EventWhereInput = {
     dateTime: {
-      gte: filters.from ? new Date(filters.from) : now,
-      lte: filters.to ? new Date(filters.to) : undefined,
+      gte: filters.dateFrom ? new Date(filters.dateFrom) : now,
+      lte: filters.dateTo ? new Date(filters.dateTo) : undefined,
     },
+    published: true,
+    archived: false,
   };
   if (filters.name) {
     where.title = { contains: filters.name, mode: "insensitive" };
@@ -78,31 +107,52 @@ export async function updateEvent(id: string, input: EventUpdate) {
   try {
     return await getDb().event.update({
       where: { id },
-      data: input,
+      data: {
+        code: input.eventCode,
+        title: input.name,
+        description: input.description,
+        venue: input.venue,
+        category: input.category,
+        dateTime: input.dateTime,
+        price: input.ticketPrice,
+        seatsAvailable: input.seatsAvailable,
+      },
     });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
+    if (isPrismaRequestError(error) && error.code === "P2025") {
       throw createAppError(404, "Event not found", "EVENT_NOT_FOUND");
+    }
+    if (isPrismaRequestError(error) && error.code === "P2002") {
+      throw createAppError(
+        409,
+        "Event code already exists",
+        "EVENT_CODE_CONFLICT",
+      );
     }
     throw error;
   }
 }
 
 export async function deleteEvent(id: string) {
-  try {
-    await getDb().event.delete({ where: { id } });
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
-      throw createAppError(404, "Event not found", "EVENT_NOT_FOUND");
+  return getDb().$transaction(async (transaction) => {
+    const bookingCount = await transaction.booking.count({
+      where: { eventId: id },
+    });
+    if (bookingCount > 0) {
+      return transaction.event.update({
+        where: { id },
+        data: { archived: true },
+      });
     }
-    throw error;
-  }
+    try {
+      await transaction.event.delete({ where: { id } });
+    } catch (error) {
+      if (isPrismaRequestError(error) && error.code === "P2025") {
+        throw createAppError(404, "Event not found", "EVENT_NOT_FOUND");
+      }
+      throw error;
+    }
+  });
 }
 
 export async function addEventSeats(id: string, seats: number) {
@@ -112,13 +162,21 @@ export async function addEventSeats(id: string, seats: number) {
       data: { seatsAvailable: { increment: seats } },
     });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2025"
-    ) {
+    if (isPrismaRequestError(error) && error.code === "P2025") {
       throw createAppError(404, "Event not found", "EVENT_NOT_FOUND");
     }
     throw error;
   }
+}
+
+function isPrismaRequestError(
+  error: unknown,
+): error is { code: string } {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string"
+  );
 }
 

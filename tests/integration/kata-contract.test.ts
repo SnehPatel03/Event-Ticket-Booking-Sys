@@ -346,7 +346,6 @@ describe("frozen core contract", () => {
         .set(auth(otherToken))
         .send({ tickets: 1 }),
     ]);
-
     expect(results.filter((result) => result.status === 201)).toHaveLength(1);
     expect(results.filter((result) => result.status === 422)).toHaveLength(1);
   });

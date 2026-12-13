@@ -16,6 +16,7 @@ export function validate(
           400,
           message,
           "VALIDATION_ERROR",
+          { issues: result.error.issues },
         ),
       );
       return;

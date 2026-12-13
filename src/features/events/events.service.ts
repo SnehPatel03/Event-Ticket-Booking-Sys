@@ -18,29 +18,35 @@ export function generateEventCode(): string {
   return `EVT-${randomUUID().replaceAll("-", "").slice(0, 12).toUpperCase()}`;
 }
 
-export async function createEventService(input: Omit<EventInput, "code">) {
-  return createEvent({
+export async function createEventService(
+  input: Omit<EventInput, "eventCode"> & { eventCode?: string },
+) {
+  const event = await createEvent({
     ...input,
-    code: generateEventCode(),
+    eventCode: input.eventCode ?? generateEventCode(),
   });
+  return toFlatEvent(event);
 }
 
 export async function listUpcomingEvents(clock: Clock) {
-  return findUpcomingEvents(clock.now());
+  const events = await findUpcomingEvents(clock.now());
+  return events.map(toFlatEvent);
 }
 
 export async function searchEventsService(
   filters: EventSearch,
   clock: Clock,
 ) {
-  return searchEvents(filters, clock.now());
+  const events = await searchEvents(filters, clock.now());
+  return events.map(toFlatEvent);
 }
 
 export async function updateEventService(
   id: string,
   input: EventUpdate,
 ) {
-  return updateEvent(id, input);
+  const event = await updateEvent(id, input);
+  return toFlatEvent(event);
 }
 
 export async function deleteEventService(id: string) {
@@ -48,5 +54,34 @@ export async function deleteEventService(id: string) {
 }
 
 export async function addEventSeatsService(id: string, seats: number) {
-  return addEventSeats(id, seats);
+  const event = await addEventSeats(id, seats);
+  return toFlatEvent(event);
+}
+
+function toFlatEvent(event: {
+  id: string;
+  code: string;
+  title: string;
+  description: string | null;
+  venue: string;
+  category: string;
+  dateTime: Date;
+  price: unknown;
+  seatsAvailable: number;
+  published: boolean;
+  archived: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  const ticketPrice = Number(event.price);
+  return {
+    ...event,
+    eventCode: event.code,
+    code: event.code,
+    name: event.title,
+    title: event.title,
+    ticketPrice,
+    price: ticketPrice,
+    availableSeats: event.seatsAvailable,
+  };
 }

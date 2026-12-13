@@ -23,7 +23,23 @@ export function bookTicketsController(
       getPathParam(request.params.id),
       request.body.tickets,
     );
-    response.status(201).json({ booking });
+    response.status(201).json({
+      booking: serializeBooking(booking),
+    });
+  };
+}
+
+function serializeBooking(booking: unknown): unknown {
+  if (
+    typeof booking !== "object" ||
+    booking === null ||
+    !("totalPrice" in booking)
+  ) {
+    return booking;
+  }
+  return {
+    ...booking,
+    totalPrice: Number(booking.totalPrice),
   };
 }
 

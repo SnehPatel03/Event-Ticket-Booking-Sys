@@ -10,6 +10,7 @@ export const notFoundHandler: RequestHandler = (_request, response) => {
     error: {
       code: "NOT_FOUND",
       message: "Route not found",
+      details: {},
     },
   });
 };
@@ -25,6 +26,7 @@ export const errorHandler: ErrorRequestHandler = (
       error: {
         code: error.code,
         message: error.message,
+        details: error.details,
       },
     });
     return;
@@ -34,6 +36,7 @@ export const errorHandler: ErrorRequestHandler = (
     error: {
       code: "INTERNAL_SERVER_ERROR",
       message: "An unexpected error occurred",
+      details: {},
     },
   });
 };

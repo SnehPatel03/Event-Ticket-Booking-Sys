@@ -113,7 +113,7 @@ describe("POST /api/events/:id/book", () => {
       .set(auth())
       .send({ tickets: 3 });
 
-    expect(response.status).toBe(409);
+    expect(response.status).toBe(422);
     expect(response.body.error.code).toBe("NOT_ENOUGH_SEATS");
     expect(updateMany).not.toHaveBeenCalled();
   });
@@ -189,7 +189,7 @@ describe("POST /api/events/:id/book", () => {
     await expect(
       service.bookTickets("user-id", eventId, 1),
     ).rejects.toMatchObject({
-      statusCode: 409,
+      statusCode: 422,
       code: "EVENT_ALREADY_STARTED",
     });
     expect(repository.bookTickets).not.toHaveBeenCalled();

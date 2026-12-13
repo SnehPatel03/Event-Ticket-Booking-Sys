@@ -55,19 +55,11 @@ export function createBookingsService(
       }
       if (event.dateTime <= clock.now()) {
         throw createAppError(
-          409,
+          422,
           "Event has already started",
           "EVENT_ALREADY_STARTED",
         );
       }
-      if (event.seatsAvailable < tickets) {
-        throw createAppError(
-          409,
-          "Not enough seats available",
-          "NOT_ENOUGH_SEATS",
-        );
-      }
-
       return repository.bookTickets(
         userId,
         eventId,

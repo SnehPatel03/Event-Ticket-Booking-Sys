@@ -11,7 +11,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:validate": "prisma validate",
     "start": "node dist/server.js",
-    "test": "vitest run"
+    "test": "vitest run src",
+    "test:contract": "bun test --timeout 30000 tests/integration/kata-contract.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-neon": "6.12.0",
